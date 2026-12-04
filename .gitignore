@@ -1,0 +1,5 @@
+meow-alibi-firebase-release-package.zip
+.firebase/
+firebase-debug.log
+firestore-debug.log
+database-debug.log

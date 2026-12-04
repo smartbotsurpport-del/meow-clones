@@ -1,0 +1,120 @@
+{
+  "rules": {
+    "duels": {
+      ".read": false,
+      ".write": false,
+      "$room": {
+        ".read": "auth != null && auth.token.email_verified === true && (!data.exists() || data.child('status').val() === 'waiting' || data.child('host/uid').val() === auth.uid || data.child('guest/uid').val() === auth.uid)",
+        ".write": "auth != null && auth.token.email_verified === true && ((!data.exists() && newData.child('status').val() === 'waiting' && !newData.child('guest').exists() && newData.child('players').child(auth.uid).exists() && newData.child('host/uid').val() === auth.uid) || (!newData.exists() && data.child('host/uid').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['host', 'status', 'createdAt', 'players'])",
+        "guest": {
+          ".write": "auth != null && auth.token.email_verified === true && ((!data.exists() && newData.child('uid').val() === auth.uid && root.child('duels').child($room).child('status').val() === 'waiting') || (!newData.exists() && data.child('uid').val() === auth.uid))",
+          ".validate": "newData.child('uid').isString() && newData.child('name').isString() && newData.child('name').val().length <= 16",
+          "uid": {},
+          "name": {},
+          "$extra": {
+            ".validate": false
+          }
+        },
+        "status": {
+          ".write": "auth != null && auth.token.email_verified === true && auth.uid === root.child('duels').child($room).child('host/uid').val()",
+          ".validate": "newData.isString() && (newData.val() === 'waiting' || newData.val() === 'racing' || newData.val() === 'finished')"
+        },
+        "startedAt": {
+          ".write": "auth != null && auth.token.email_verified === true && auth.uid === root.child('duels').child($room).child('host/uid').val()",
+          ".validate": "newData.isNumber() && (newData.val() === data.val() || newData.val() === 0 || (newData.val() >= now - 2000 && newData.val() <= now + 15000))"
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && (auth.uid === root.child('duels').child($room).child('host/uid').val() || auth.uid === newData.parent().parent().child('guest/uid').val() || (!newData.exists() && auth.uid === data.parent().parent().child('guest/uid').val()))",
+            ".validate": "newData.hasChildren(['progress','taps','updatedAt']) && ($uid === newData.parent().parent().child('host/uid').val() || $uid === newData.parent().parent().child('guest/uid').val())",
+            "progress": {
+              ".validate": "newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= 100"
+            },
+            "taps": {
+              ".validate": "newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= 10000"
+            },
+            "updatedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "$extra": {
+              ".validate": false
+            }
+          }
+        },
+        "host": {
+          ".validate": "newData.hasChildren(['uid','name']) && newData.child('uid').isString() && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 16",
+          "uid": {},
+          "name": {},
+          "$extra": {
+            ".validate": false
+          }
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$extra": {
+          ".validate": false
+        }
+      }
+    },
+    "duels_pretest": {
+      ".read": false,
+      ".write": false,
+      "$room": {
+        ".read": "auth != null && auth.token.email_verified === true && (!data.exists() || data.child('status').val() === 'waiting' || data.child('host/uid').val() === auth.uid || data.child('guest/uid').val() === auth.uid)",
+        ".write": "auth != null && auth.token.email_verified === true && ((!data.exists() && newData.child('status').val() === 'waiting' && !newData.child('guest').exists() && newData.child('players').child(auth.uid).exists() && newData.child('host/uid').val() === auth.uid) || (!newData.exists() && data.child('host/uid').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['host', 'status', 'createdAt', 'players'])",
+        "guest": {
+          ".write": "auth != null && auth.token.email_verified === true && ((!data.exists() && newData.child('uid').val() === auth.uid && root.child('duels_pretest').child($room).child('status').val() === 'waiting') || (!newData.exists() && data.child('uid').val() === auth.uid))",
+          ".validate": "newData.child('uid').isString() && newData.child('name').isString() && newData.child('name').val().length <= 16",
+          "uid": {},
+          "name": {},
+          "$extra": {
+            ".validate": false
+          }
+        },
+        "status": {
+          ".write": "auth != null && auth.token.email_verified === true && auth.uid === root.child('duels_pretest').child($room).child('host/uid').val()",
+          ".validate": "newData.isString() && (newData.val() === 'waiting' || newData.val() === 'racing' || newData.val() === 'finished')"
+        },
+        "startedAt": {
+          ".write": "auth != null && auth.token.email_verified === true && auth.uid === root.child('duels_pretest').child($room).child('host/uid').val()",
+          ".validate": "newData.isNumber() && (newData.val() === data.val() || newData.val() === 0 || (newData.val() >= now - 2000 && newData.val() <= now + 15000))"
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid && (auth.uid === root.child('duels_pretest').child($room).child('host/uid').val() || auth.uid === newData.parent().parent().child('guest/uid').val() || (!newData.exists() && auth.uid === data.parent().parent().child('guest/uid').val()))",
+            ".validate": "newData.hasChildren(['progress','taps','updatedAt']) && ($uid === newData.parent().parent().child('host/uid').val() || $uid === newData.parent().parent().child('guest/uid').val())",
+            "progress": {
+              ".validate": "newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= 100"
+            },
+            "taps": {
+              ".validate": "newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= 10000"
+            },
+            "updatedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "$extra": {
+              ".validate": false
+            }
+          }
+        },
+        "host": {
+          ".validate": "newData.hasChildren(['uid','name']) && newData.child('uid').isString() && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 16",
+          "uid": {},
+          "name": {},
+          "$extra": {
+            ".validate": false
+          }
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$extra": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
