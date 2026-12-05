@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assets = [
   'index.html', 'pretest.html', 'art-bank.js', 'arcade.css', 'clone-puzzle.js',
-  'firebase-online.js', 'firebase-sdk.js', 'paw-cipher.js', 'manifest.json', 'pretest-manifest.json',
+  'firebase-online.js', 'firebase-sdk.js', 'paw-cipher.js', 'supporter.js', 'manifest.json', 'pretest-manifest.json',
   'icon.svg', 'icon-192.png', 'icon-512.png', 'sw.js', 'Firebase-LICENSE.txt'
 ];
 const site = path.join(__dirname, 'site');

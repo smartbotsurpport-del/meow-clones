@@ -479,12 +479,12 @@ nav.bottom button span{font-size:clamp(17px,5.6vw,24px)}
    <div class="rt"><span class="pill" id="pCoinPill"><span class="ic">🪙</span><b id="pCoins">0</b></span><span id="pTime">00:00</span><button class="pausebtn" id="pauseBtn" aria-label="일시정지">Ⅱ</button></div>
   </div>
   <div class="pbar"><div id="pEvi"></div><span id="pObj" hidden></span><div id="pMsg"></div></div>
-  <div id="stage"><div id="stageBg"></div><canvas id="game" width="900" height="600" aria-label="게임 화면. 방향키, WASD 또는 드래그로 이동"></canvas><div id="joy"><i></i></div></div>
+  <div id="stage"><div id="stageBg"></div><canvas id="game" width="900" height="600" aria-label="게임 화면. 방향키, WASD 또는 드래그로 이동"></canvas></div><div id="joy" aria-hidden="true"><i></i></div>
   <div class="pctl">
-   <div class="fever" id="feverBox"><small><span>FEVER</span><span id="comboTag"></span></small><i class="bar"><i id="feverFill"></i></i></div>
-   <button class="decoy dash" id="dashBtn" aria-label="대시 (Shift)"><span><b>💨</b>대시</span></button>
-   <button class="decoy ult" id="ultBtn" aria-label="궁극기 (E)"><span><b id="ultIc">🌀</b>궁극기</span></button>
-   <button class="decoy" id="decoyBtn" aria-label="야옹 분신 (Space)"><span><b id="cloneIcon">🐱</b><strong id="cloneLabel">분신</strong></span></button>
+   <div class="fever" id="feverBox" title="드래그로 이동"><small><span>FEVER</span><span id="comboTag"></span></small><i class="bar"><i id="feverFill"></i></i></div>
+   <button class="decoy dash" id="dashBtn" aria-label="대시" data-shortcut="K" aria-keyshortcuts="K Shift" title="대시 · K Shift"><span><b>💨</b>대시</span></button>
+   <button class="decoy ult" id="ultBtn" aria-label="궁극기" data-shortcut="L" aria-keyshortcuts="L E Q" title="궁극기 · L E Q"><span><b id="ultIc">🌀</b>궁극기</span></button>
+   <button class="decoy" id="decoyBtn" aria-label="야옹 분신" data-shortcut="J" aria-keyshortcuts="J Space" title="야옹 분신 · J Space"><span><b id="cloneIcon">🐱</b><strong id="cloneLabel">분신</strong></span></button>
   </div>
  </section>
 </div>
@@ -641,7 +641,7 @@ const ACH=[
 const ACH_RW=[20,40,80,150,300];
 
 /* ---------------- SAVE ---------------- */
-const KEY='meow-alibi-v2',GUEST_KEY='meow-alibi-v3',VERSION='5.3.0',SALT='yaong-v5-paw';
+const KEY='meow-alibi-v2',GUEST_KEY='meow-alibi-v3',VERSION='5.4.0',SALT='yaong-v5-paw';
 let KEY3=GUEST_KEY, KEY3B=KEY3+'-bak';
 function fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
 function unpackSave(raw){try{const o=JSON.parse(raw);if(!o||typeof o.d!=='string')return null;const data=JSON.parse(o.d);return fnv(o.d+SALT)===o.h?{data}:{data,tampered:true}}catch{return null}}
@@ -828,7 +828,7 @@ function freeSpot(minDock,others){
  return{x:rand(200,700),y:rand(380,520)};
 }
 function startStage(s,opt={}){
- resetStick();applyPrefs();
+ resetStick();keys.clear();applyPrefs();
  audioInit();if(modalOpen())document.querySelectorAll('.modal').forEach(m=>m.remove());
  const mode=opt.mode||'stage',c=mode==='stage'?stageCfg(s):modeCfg(s,opt),V=VEN[c.v],hp=ST.hp();
  G={c,V,s,t:0,score:0,coins:0,gems:0,hp,maxHp:hp,hits:0,heat:0,invul:1.2,charge:1,decoy:null,hist:[],
@@ -857,14 +857,45 @@ function startStage(s,opt={}){
  if(c.boss){const B=BOSS[c.v],wps=[0,1,2,3].map(()=>freeSpot(200,[]));G.boss={...B,idx:c.v,x:wps[0].x,y:wps[0].y,wps,i:1,a:0,beam:0,hurt:0,phase:1,max:G.items.length,dmgShow:0}}
  for(let i=0;i<c.dogs;i++){const wps=[freeSpot(170,[]),freeSpot(170,[]),freeSpot(170,[])];G.dogs.push({x:wps[0].x,y:wps[0].y,wps,i:1,a:0,spd:62+c.d*3.5,see:0,bark:0})}
  applyMods();setupHazards();setupObj();setupSpeed();
- S.stats.plays++;persist();A('stage_start',{s,mode});
+ if(opt.practice){
+  Object.assign(G,{drill:{step:0,elapsed:0},tut:0,obj:null,ult:100,items:[],cs:[],pw:[],pads:[],pet:null,gem:null});
+ }else{S.stats.plays++;persist();A('stage_start',{s,mode})}
  showScreen('play');buildHud();fitCanvas();
  state='play';last=performance.now();
+ if(G.drill){showDrillStep();return}
  if(mode==='rush'){banner('🏃 무한 러시!','60초 · 은닉할 때마다 시간 추가!','#ff8ad1');msg('증거를 숨길수록 시간이 늘어나요! 최고 티어에 도전!',4);SFX.open();return}
  if(mode==='daily'){const M=MODS[c.mods[0]];banner(M.ic+' '+M.n,M.d,'#ffcf6b');msg('오늘의 도전 · '+M.n+'!',4);SFX.open();return}
  if(c.boss){banner('⚠ BOSS ⚠',G.boss.name+' 출현! 증거를 숨길 때마다 대미지!','#ff6b6b');flash('#ff3b3b',.4);[0,.35,.7].forEach(t=>tone(660,.28,'square',.05,440,t))}else banner(c.k===0&&c.s>1?VEN[c.v].name+' 진입!':'STAGE '+s,c.loop?'악몽 '+c.loop+'단계 · 경비 강화':c.vault&&!S.fish[c.v]?'공범 금고 등장! 💎':'증거를 모아 은닉처로!',V.color);
  if(G.tut)msg('드래그(또는 WASD)로 움직여 반짝이는 증거에 다가가요',6);else msg(c.dogs?'경비견 🐕 주의! 분신을 쫓아가요':'증거를 모아 왼쪽 아래 은닉처로!',3);
  SFX.open();
+}
+const drillSteps=[
+ ['move','움직이기','피버 바나 바닥을 드래그하세요. 키보드는 WASD 또는 방향키예요.'],
+ ['dash','대시','원하는 방향을 향해 대시 버튼이나 K를 누르세요.'],
+ ['clone','분신 생성','이동하면서 분신 버튼이나 J를 눌러 보세요.'],
+ ['swap','그림자 교대','분신이 보일 때 같은 버튼이나 J를 다시 누르면 자리를 바꿔요.'],
+ ['ultimate','궁극기','빛나는 궁극기 버튼이나 L로 마무리하세요.']
+];
+function showDrillStep(){
+ const step=G.drill.step,info=drillSteps[step];
+ $('pStage').textContent='옥상 훈련';
+ $('pObj').hidden=false;$('pObj').textContent=(step+1)+'/5 '+info[1];
+ $('pMsg').textContent=info[2];
+ G.fever=step*20;
+}
+function drillEvent(action){
+ const drill=G?.drill;
+ if(!drill||drillSteps[drill.step]?.[0]!==action)return;
+ drill.step++;
+ if(drill.step===drillSteps.length){G.fever=100;return}
+ showDrillStep();
+}
+function finishDrill(){
+ const elapsed=Math.max(1,Math.round(G.drill.elapsed*100)),best=Math.min(Number(S.drillBest)||Infinity,elapsed);
+ S.drillBest=best;persist();state='end';keys.clear();resetStick();
+ const m=modal(`<span class="eyebrow">옥상 훈련 · 5/5</span><h2>잠입 준비 완료!</h2><div class="rewards"><div>이번 기록<b>${(elapsed/100).toFixed(2)}초</b></div><div>개인 최고<b>${(best/100).toFixed(2)}초</b></div></div><div class="list"><button id="drillAgain" class="btn gold big">기록에 다시 도전</button><button id="drillHome" class="btn">로비로</button></div>`,{closable:false});
+ m.querySelector('#drillAgain').onclick=()=>{closeModal(m);startStage(1,{practice:true})};
+ m.querySelector('#drillHome').onclick=()=>{closeModal(m);goLobby()};
 }
 function spawnPw(taken=[]){const types=G.c.boss?['shield','ghost','freeze','turbo','mag']:['mag','turbo','ghost','freeze','shield','mag','turbo'];const p=freeSpot(140,taken.concat(G.items,G.pw));const t=pick(types);G.pw.push({x:p.x,y:p.y,t,sp:Math.random()*6});taken.push(p)}
 function applyPw(q){const P=PW[q.t];if(q.t==='shield'){G.shield=1}else G.buff[q.t]=P.d;
@@ -910,15 +941,15 @@ function shadowSwap(){
  const before={x:p.x,y:p.y};
  p.x=shadow.x;p.y=shadow.y;p.vx=0;p.vy=0;
  shadow.x=before.x;shadow.y=before.y;shadow.path=[before];shadow.swapped=true;
- G.phaseSwaps=(G.phaseSwaps||0)+1;G.invul=Math.max(G.invul,.22);
+ G.phaseSwaps=(G.phaseSwaps||0)+1;drillEvent('swap');G.invul=Math.max(G.invul,.22);
  emit(before.x,before.y,'#d4a5ff',18);emit(p.x,p.y,'#9ff3c9',18);
  pop('그림자 교대!',p.x,p.y-50,'#d9bdff',17);SFX.decoy();vib(16);
 }
 function useDecoy(){
  if(state!=='play'||!G)return;if(G.mods.has('nodecoy')){pop('🚫 분신 봉인!',G.p.x,G.p.y-60,'#ff9a8a',16);return}if(canSwapShadow()){shadowSwap();return}if(G.charge<1)return;
- G.charge=0;G.decoys++;track('decoy');
+ G.charge=0;G.decoys++;if(!G.drill)track('decoy');
  let path=G.hist.slice(-110).reverse().map(p=>({x:p.x,y:p.y}));if(!path.length)path=[{x:G.p.x,y:G.p.y}];
- G.decoy={path,x:G.p.x,y:G.p.y,t:0};G.heat=Math.max(0,G.heat-.3);
+ G.decoy={path,x:G.p.x,y:G.p.y,t:0};drillEvent('clone');G.heat=Math.max(0,G.heat-.3);
  emit(G.p.x,G.p.y,SKIN[S.equip].r==='SSR'?'#ffe590':'#88ffce',26);pop('야옹!',G.p.x,G.p.y-60,'#dcffde',18);SFX.decoy();vib(20);
  // vault pad pin
  const v=G.vault;if(v&&v.mode==='locked'){const i=v.pads.findIndex(p=>dist(G.p,p)<30);v.anchor=i;if(i>=0){const q=v.pads[i];G.decoy.path=[{x:q.x,y:q.y}];G.decoy.x=q.x;G.decoy.y=q.y;G.invul=Math.max(G.invul,1.6);emit(q.x,q.y,'#99ffe4',14);msg('분신이 발판을 눌렀어! 반대쪽 발판으로 달려!',3)}}
@@ -989,6 +1020,9 @@ function venueTick(dt){
   const from=GATES[i],to=GATES[1-i];G.gate.lock=true;G.gate.glow=.6;Object.assign(p,{x:to.x,y:to.y});G.heat=0;G.invul=Math.max(G.invul,1.05);G.hist=[];
   emit(from.x,from.y,'#bd98ff',28);emit(to.x,to.y,'#dbc2ff',32);pop('별문 도약!',to.x,to.y-40,'#e4ceff');tone(320,.19,'sine',.06,930);msg('별문 통과 · 1초간 추적이 풀려.',2)}
 }
+function advanceDecoy(dt){
+ if(G.decoy){G.decoy.t+=dt;const d=G.decoy.path[Math.min(G.decoy.path.length-1,Math.floor(G.decoy.t*50))];G.decoy.x=d.x;G.decoy.y=d.y;if(G.decoy.t>=2.4)G.decoy=null}
+}
 function tick(rdt){
  if(G.hitstop>0){G.hitstop-=rdt;return}
  if(G.ending>0){G.ending-=rdt;phase+=rdt;G.shake=Math.max(0,G.shake-rdt*20);G.flash=Math.max(0,G.flash-rdt*1.2);if(G.boss&&Math.random()<.5){emit(G.boss.x+rand(-40,40),G.boss.y+rand(-40,40),pick(['#ffcf6b','#ff7f5a','#fff']),10,180);if(Math.random()<.3){tone(rand(80,160),.2,'sawtooth',.05,40);shake(8)}}
@@ -1019,6 +1053,16 @@ function tick(rdt){
  if(spd>40&&G.trailT>(fev||G.buff.turbo?.03:.08)){G.trailT=0;const sk=SKIN[S.equip];let col=sk.trail,o={};
   if(fev)col='hsl('+((G.t*400)%360)+',100%,70%)';else if(G.buff.turbo>0)col=pick(['#ffe066','#fff6b0']);else if(col==='snow'){col='#ffffff';o.star=1}else if(col==='gold')col=pick(['#ffe590','#ffcf4a','#fff']);else if(col==='star'){col=pick(['#e7d4ff','#a5e8ff','#fff']);o.star=1}
   G.parts.push({x:p.x+rand(-6,6),y:p.y+4,vx:-p.vx*.12,vy:-p.vy*.12,life:fev?.7:.45,max:.7,color:col,size:fev?4:sk.r==='N'?2.2:3.2,...o})}
+ if(G.drill){
+  if(G.drill.step<drillSteps.length)G.drill.elapsed+=rdt;
+  if(dist(p,G.V.dock)>=40)drillEvent('move');
+  advanceDecoy(dt);speedTick(dt);ultTick(dt);
+  if(!G.decoy)G.charge=1;
+  if(!G.cutin)G.ult=100;
+  updateEffects(dt,rdt);
+  if(G.drill.step===drillSteps.length&&!G.cutin)finishDrill();
+  return;
+ }
  // pickups
  const R=ST.mag()*(fev?2.2:1)*(G.buff.mag>0?3.2:1);
  for(let i=G.pw.length-1;i>=0;i--){const q=G.pw[i];if(dist(p,q)<26){G.pw.splice(i,1);applyPw(q)}}
@@ -1052,7 +1096,7 @@ function tick(rdt){
  }
  // detection
  updateGuards(dt);
- if(G.decoy){G.decoy.t+=dt;const d=G.decoy.path[Math.min(G.decoy.path.length-1,Math.floor(G.decoy.t*50))];G.decoy.x=d.x;G.decoy.y=d.y;if(G.decoy.t>=2.4)G.decoy=null}
+ advanceDecoy(dt);
  const lit=seen();
  for(const d of G.dogs){if(!G.decoy&&G.invul<=0&&!fev&&dist(d,p)<24){G.heat=Math.min(1,G.heat+.5);const a=Math.atan2(p.y-d.y,p.x-d.x);p.vx+=Math.cos(a)*300;p.vy+=Math.sin(a)*300;shake(6);G.invul=.4;tone(300,.1,'square',.04,200)}}
  const gain=lit&&G.invul<=0&&!fev&&!(G.dashT>0)?1.05*(1-ST.stealth())*(1+G.c.loop*.12):-.95;
@@ -1068,6 +1112,9 @@ function tick(rdt){
  if(state==='play')vaultTick(dt);
  // msg
  if(G.msgT>0){G.msgT-=dt}else if(!G.tut||G.tut>=4){const m=G.blackout>0?'정전! 손전등이 꺼진 동안 쓸어담아! '+Math.ceil(G.blackout)+'초':G.vault?.mode==='chase'?G.V.fish+' 추격! '+Math.ceil(G.vault.time)+'초':G.vault?.mode==='locked'&&G.vault.pads.some(q=>dist(q,p)<30)?'공범 금고 · 여기서 분신! 그리고 반대쪽 발판으로':G.heat>.3?'시선 감지! 엄폐물 뒤로 숨거나 분신!':G.carried.length?'운반 '+G.carried.length+'개 · 은닉할까, 더 챙길까?':'남은 증거 '+Math.max(0,G.items.length-G.bank-G.carried.length)+'개';if($('pMsg').textContent!==m)$('pMsg').textContent=m}
+ updateEffects(dt,rdt);
+}
+function updateEffects(dt,rdt){
  for(const q of G.parts){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy*=.97}G.parts=G.parts.filter(q=>q.life>0);const PC=S.lowq?180:600;if(G.parts.length>PC)G.parts.splice(0,G.parts.length-PC);
  for(const n of G.pops){n.life-=dt;n.y-=dt*26}G.pops=G.pops.filter(n=>n.life>0);
  if(G.banner){G.banner.life-=rdt;if(G.banner.life<=0)G.banner=null}
@@ -1341,8 +1388,9 @@ function addUlt(n){if(!G||G.mode===undefined)return;const was=G.ult;G.ult=Math.m
 function useUlt(){
  if(state!=='play'||!G||G.ult<100||G.cutin)return;
  G.ult=0;const id=S.equip,U=ultOf(id),st=S.skins[id]?.star||1,k=1+.15*(st-1),p=G.p;
- G.cutin={id,U,t:0};G.slow=Math.max(G.slow,.85);S.stats.ults=(S.stats.ults||0)+1;track('ult');
+ G.cutin={id,U,t:0};G.slow=Math.max(G.slow,.85);if(!G.drill){S.stats.ults=(S.stats.ults||0)+1;track('ult')}
  SFX.ult();vib([40,30,80]);flash(U.col,.45);shake(10);
+ if(G.drill){drillEvent('ultimate');return}
  const ring=(n,col,v=1)=>{for(let i=0;i<n;i++){const a=i/n*TAU,r=rand(80,230),x=clamp(p.x+Math.cos(a)*r,60,840),y=clamp(p.y+Math.sin(a)*r,70,560);if(validSpot(x,y,G.V,10))G.cs.push({x,y,v:(1+G.c.loop)*v,sp:Math.random()*6,gold:col})}};
  if(!ULT[id]){G.buff.turbo=5*k;G.buff.mag=5*k}
  if(id==='shades'){ring(28,0);G.buff.mag=5*k}
@@ -1515,10 +1563,10 @@ function importSave(){
   if(!confirm('이 기기의 진행 상황을 불러온 데이터로 바꿀까요?'))return;window._noSave=true;localStorage.setItem(KEY3,blob);localStorage.setItem(KEY3B,blob);A('save_import');location.reload()}catch{toast('❌ 올바르지 않거나 손상된 코드예요')}}}
 /* ---------- legal docs (출시 전 법무 검토 권장) ---------- */
 const DOCS={
- terms:['이용약관',`<b>제1조 (서비스)</b> 「야옹 분신 작전」은 스테이지 잠입 게임, 플레이 보상, 계정 기반 클라우드 저장 및 코드형 친선 대전을 제공합니다.<br><br><b>제2조 (게임 재화)</b> 코인·다이아·뽑기권은 게임 안에서만 사용하는 플레이 재화이며 현금으로 환전되지 않습니다. 현재 빌드에는 현금 결제와 유료 상품이 없습니다.<br><br><b>제3조 (계정과 데이터)</b> 로컬 진행 데이터는 이 기기의 브라우저 저장소에, 로그인한 계정의 클라우드 진행 데이터는 Firebase에 저장될 수 있습니다. 테스트 빌드 데이터는 출시 후보와 분리됩니다.<br><br><b>제4조 (공정 이용)</b> 데이터 변조, 비정상 재화 획득, 버그 악용, 타인의 계정 무단 사용을 금지합니다. 친선 대전 기록은 보상·공식 랭킹에 연결되지 않습니다.<br><br><b>제5조 (운영 정보)</b> MEOW CLONES 고객지원 · ${SUPPORT_EMAIL}`],
- privacy:['개인정보처리방침',`<b>시행일</b> 2026-12-05<br><br><b>1. 처리 항목과 목적</b> Firebase Authentication은 이메일 주소와 계정 식별자(UID)를 계정 생성·로그인·이메일 인증에 처리합니다. 게임은 닉네임과 진행 데이터(JSON 저장본)를 Cloud Firestore의 본인 계정 문서에 저장해 기기 간 진행도 동기화에 사용합니다. 친선 대전 중에는 Realtime Database에 방 코드, UID, 닉네임, 진행 거리·탭 수와 시각을 전송해 상대에게 실시간 표시합니다. 비밀번호는 게임 저장 데이터에 기록하지 않습니다.<br><br><b>2. 기기 저장 및 외부 서비스</b> 게임 진행·설정은 브라우저 저장소에도 저장됩니다. 웹 앱 설치를 위해 정적 파일을 기기에 캐시할 수 있습니다. 계정·클라우드 기능은 Google Firebase(Authentication, Cloud Firestore, Realtime Database)를 이용하며, 저장 위치는 Firebase 프로젝트의 데이터베이스 설정을 따릅니다. 이 빌드는 Google Analytics, 광고 SDK와 결제 SDK를 연결하지 않습니다.<br><br><b>3. 보관과 삭제</b> 브라우저 저장은 설정의 데이터 초기화 또는 브라우저 데이터 삭제로 지울 수 있습니다. Firebase 계정과 클라우드 저장은 계정 삭제 요청을 처리할 때까지 남을 수 있습니다. 현재 게임 안에 계정 삭제 기능이 없으므로 아래 문의처에 계정 이메일과 삭제 요청을 보내야 합니다. 대전방 기록은 방 종료·연결 종료 시 삭제되도록 구성했습니다.<br><br><b>4. 이용자 문의</b> MEOW CLONES 고객지원 · 계정·열람·삭제 문의 ${SUPPORT_EMAIL}`],
- refund:['결제 안내',`<b>현재 빌드</b> 현금 결제와 유료 상품은 제공하지 않습니다. 게임 내 재화는 플레이 보상으로 얻으며 현금으로 환전되지 않습니다.<br><br><b>향후 변경</b> 결제 기능을 추가할 경우 상품·가격·청약철회·미성년자 보호·확률 정보를 별도로 고지하고, 이 안내와 관련 정책을 실제 서비스 조건에 맞춰 갱신해야 합니다.`],
- news:['업데이트 소식',`<b>v5.3</b> 이동 중 분신·대시·궁극기, 그림자 교대, 왼손 배치, 발자국 암호<br><br><b>v5.2</b> 거울 금고 퍼즐, 친구 질주 황금 발걸음, 계정별 진행도 복원 및 오프라인 플레이<br><br><b>v5.1</b> 이메일 계정·클라우드 세이브, 1:1 실시간 질주, 반사신경 미니게임, 모바일 설치 지원, 무료 플레이 보상과 확률표 정비<br><br><b>v5.0</b> 감시 카메라·레이저 철책, 보스 탐지 파동, 스테이지 보너스 목표, 접근성 옵션<br><br><b>v4.0</b> 궁극기, 무한 러시, 오늘의 도전, 황금 쥐, 우편함`]
+ terms:['이용약관',`<b>제1조 (서비스)</b> 「야옹 분신 작전」은 스테이지 잠입 게임, 플레이 보상, 계정 기반 클라우드 저장 및 코드형 친선 대전을 제공합니다.<br><br><b>제2조 (게임 재화)</b> 코인·다이아·뽑기권은 게임 안에서만 사용하는 플레이 재화이며 현금으로 환전되지 않습니다. 서포터 배지는 계정당 한 번 구매하는 프로필 장식입니다. 결제 서버가 연결된 일반판에서 구매할 수 있습니다.<br><br><b>제3조 (계정과 데이터)</b> 로컬 진행 데이터는 이 기기의 브라우저 저장소에, 로그인한 계정의 클라우드 진행 데이터는 Firebase에 저장될 수 있습니다. 테스트 빌드 데이터는 출시 후보와 분리됩니다.<br><br><b>제4조 (공정 이용)</b> 데이터 변조, 비정상 재화 획득, 버그 악용, 타인의 계정 무단 사용을 금지합니다. 친선 대전 기록은 보상·공식 랭킹에 연결되지 않습니다.<br><br><b>제5조 (운영 정보)</b> MEOW CLONES 고객지원 · ${SUPPORT_EMAIL}`],
+ privacy:['개인정보처리방침',`<b>시행일</b> 2026-12-05<br><br><b>1. 처리 항목과 목적</b> Firebase Authentication은 이메일 주소와 계정 식별자(UID)를 계정 생성·로그인·이메일 인증에 처리합니다. 게임은 닉네임과 진행 데이터(JSON 저장본)를 Cloud Firestore의 본인 계정 문서에 저장해 기기 간 진행도 동기화에 사용합니다. 친선 대전 중에는 Realtime Database에 방 코드, UID, 닉네임, 진행 거리·탭 수와 시각을 전송해 상대에게 실시간 표시합니다. 비밀번호는 게임 저장 데이터에 기록하지 않습니다.<br><br><b>2. 기기 저장 및 외부 서비스</b> 게임 진행·설정은 브라우저 저장소에도 저장됩니다. 웹 앱 설치를 위해 정적 파일을 기기에 캐시할 수 있습니다. 계정·클라우드 기능은 Google Firebase(Authentication, Cloud Firestore, Realtime Database)를 이용하며, 저장 위치는 Firebase 프로젝트의 데이터베이스 설정을 따릅니다. 별빛 서포터 배지 구매 시 결제 서버가 계정 UID·주문번호·금액·결제 상태를 Cloudflare D1에 기록하고 구매자 휴대전화 번호를 PayApp에 전달합니다. 게임의 주문 DB에는 휴대전화 번호를 저장하지 않습니다.<br><br><b>3. 보관과 삭제</b> 브라우저 저장은 설정의 데이터 초기화 또는 브라우저 데이터 삭제로 지울 수 있습니다. Firebase 계정과 클라우드 저장은 계정 삭제 요청을 처리할 때까지 남을 수 있습니다. 현재 게임 안에 계정 삭제 기능이 없으므로 아래 문의처에 계정 이메일과 삭제 요청을 보내야 합니다. 대전방 기록은 방 종료·연결 종료 시 삭제되도록 구성했습니다.<br><br><b>4. 이용자 문의</b> MEOW CLONES 고객지원 · 계정·열람·삭제 문의 ${SUPPORT_EMAIL}`],
+ refund:['결제 안내',`별빛 서포터 배지는 1,000원 단건 상품입니다. 결제 확인 후 구매 계정의 로비 프로필에 표시됩니다. 사전 테스트판에서는 결제가 닫혀 있습니다.<br><br>결제 확인·취소·환불 문의는 ${SUPPORT_EMAIL}로 계정 이메일과 PayApp 주문번호를 보내 주세요. 카드번호와 비밀번호는 보내지 마세요.`],
+ news:['업데이트 소식',`<b>v5.4</b> 피버 바 조이스틱, J·K·L 기술 단축키, 개인 기록에 도전하는 옥상 훈련<br><br><b>v5.3</b> 이동 중 분신·대시·궁극기, 그림자 교대, 왼손 배치, 발자국 암호<br><br><b>v5.2</b> 거울 금고 퍼즐, 친구 질주 황금 발걸음, 계정별 진행도 복원 및 오프라인 플레이<br><br><b>v5.1</b> 이메일 계정·클라우드 세이브, 1:1 실시간 질주, 반사신경 미니게임, 모바일 설치 지원, 무료 플레이 보상과 확률표 정비<br><br><b>v5.0</b> 감시 카메라·레이저 철책, 보스 탐지 파동, 스테이지 보너스 목표, 접근성 옵션<br><br><b>v4.0</b> 궁극기, 무한 러시, 오늘의 도전, 황금 쥐, 우편함`]
 }; function openDoc(k){const d=DOCS[k];if(!d)return;modal(`<h2>${d[0]}</h2><div class="doc">${d[1]}</div>`)} document.addEventListener('click',e=>{const a=e.target.closest('[data-doc]');if(a){e.preventDefault();a.dataset.doc==='odds'?openOdds():openDoc(a.dataset.doc)}});
 /* ---------- accessibility / quality ---------- */
 function applyPrefs(){document.body.classList.toggle('skills-left',!!S.leftHand);document.body.classList.toggle('calm',!!S.calm);document.body.classList.toggle('lowq',!!S.lowq)}
@@ -1952,7 +2000,7 @@ function openSettings(){
   <div class="row" style="margin-top:4px"><button class="btn sm" id="svEx">💾 세이브 코드 내보내기</button><button class="btn sm" id="svIm">📥 불러오기</button></div>
   <div class="row"><button class="btn sm" id="stCloud">☁️ 계정·클라우드</button><button class="btn sm pink" id="stReset">이 기기 초기화</button></div>
   <h3 class="sh">정보</h3><div class="links"><a data-cine>🎬 오프닝 다시 보기</a><a data-doc="news">업데이트 소식</a><a data-doc="terms">이용약관</a><a data-doc="privacy">개인정보처리방침</a><a data-doc="refund">결제 안내</a><a data-doc="odds">확률 정보</a><a href="mailto:${SUPPORT_EMAIL}">고객센터</a></div>
-  <div class="tgl">⌨️ 조작<small style="color:#b4c9be">WASD 이동 · Space 분신 · E 궁극기 · P 정지</small></div>
+  <div class="tgl">⌨️ 조작<small style="color:#b4c9be">WASD/방향키 이동 · J/Space 분신·교대 · K/Shift 대시 · L/E/Q 궁극기 · P 정지</small></div>
   <p class="demo">야옹 분신 작전 v${VERSION} · 로컬 저장 + 로그인 시 Firebase 클라우드 저장</p>`;
   m.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;S[k]=!S[k];if(k==='lowq')S.lowqAuto=S.lowq?true:false;persist();audioInit();if(AU.sfx)AU.sfx.gain.value=S.snd?1:0;if(AU.mus)AU.mus.gain.value=S.mus?.55:0;applyPrefs();if(k==='lowq')fitCanvas();SFX.click();draw()});
   m.querySelector('#nkGo').onclick=()=>{S.nick=m.querySelector('#nkIn').value.trim().slice(0,10);persist();toast('닉네임 저장: '+(S.nick||'익명의 수사냥'))};
@@ -2030,57 +2078,61 @@ function pauseGame(){
  if(state!=='play')return;state='pause';keys.clear();resetStick();
  const m=modal(`<span class="eyebrow">PAUSED</span><h2>숨 고르기</h2><p class="sub">STAGE ${G.s} · 은닉 ${G.bank}/${G.items.length}</p><div class="list"><button class="btn gold big" id="psGo">▶ 계속 잠입</button><button class="btn" id="psRe">↻ 처음부터</button><button class="btn" id="psUpg">⚡ 강화하고 다시 하기</button><button class="btn" id="psHome">🏠 로비로</button></div>`,{closable:false});
  m.querySelector('#psGo').onclick=()=>{closeModal(m);state='play';last=performance.now()};
- m.querySelector('#psRe').onclick=()=>{closeModal(m);startStage(G.s)};
+ if(G.drill){m.querySelector('.sub').textContent='옥상 훈련 · '+Math.min(5,G.drill.step+1)+'/5';m.querySelector('#psUpg').hidden=true}
+ m.querySelector('#psRe').onclick=()=>{closeModal(m);startStage(G.s,{practice:!!G.drill})};
  m.querySelector('#psUpg').onclick=()=>{closeModal(m);goLobby();openUpg()};
  m.querySelector('#psHome').onclick=()=>{closeModal(m);goLobby()};
 }
-const kmap=k=>k.length===1?k.toLowerCase():k.toLowerCase();
+const moveCodes={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowLeft:'arrowleft',ArrowRight:'arrowright',ArrowUp:'arrowup',ArrowDown:'arrowdown'};
+const skillKeys={KeyJ:useDecoy,Space:useDecoy,KeyK:tryDash,ShiftLeft:tryDash,ShiftRight:tryDash,KeyL:useUlt,KeyE:useUlt,KeyQ:useUlt,KeyP:pauseGame};
 addEventListener('keydown',e=>{
- if(document.querySelector('#mx-root.open')||e.target.closest?.('input,textarea,select'))return;
- audioInit();const k=kmap(e.key);
+ if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('#mx-root.open')||e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;
+ audioInit();const k=e.key.toLowerCase();
  if(k==='escape'){const ms=[...$('modals').children].filter(x=>x._closable);if(ms.length){closeModal(ms.at(-1));return}if(state==='play'){pauseGame();return}}
  if(state==='play'){
-  if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){e.preventDefault();keys.add(k)}
-  if(e.code==='Space'){e.preventDefault();if(!e.repeat)useDecoy()}
-  if(k==='shift'&&!e.repeat)tryDash();
-  if((k==='e'||k==='q')&&!e.repeat)useUlt();
-  if(k==='p'&&!e.repeat)pauseGame();
+  if(modalOpen())return;
+  const move=moveCodes[e.code],action=skillKeys[e.code];
+  if(move){e.preventDefault();keys.add(move)}
+  if(action){e.preventDefault();if(!e.repeat)action()}
  }else if(state==='lobby'&&!modalOpen()&&(k==='enter'||e.code==='Space')){e.preventDefault();$('playBtn').click()}
 });
-addEventListener('keyup',e=>keys.delete(kmap(e.key)));
-const stageEl=$('stage');
+addEventListener('keyup',e=>keys.delete(moveCodes[e.code]));
+const movementSurfaces=[$('stage'),$('feverBox')];
 let previousTap=null;
 function resetStick(){
- const id=stick?.id;
+ const id=stick?.id,owner=stick?.owner;
  stick=null;previousTap=null;$('joy').style.display='none';
- const stage=$('stage');
- if(id!=null&&stage.hasPointerCapture(id))stage.releasePointerCapture(id);
+ if(owner?.hasPointerCapture(id))owner.releasePointerCapture(id);
 }
-stageEl.addEventListener('pointerdown',e=>{
+function startStick(e){
  if(state!=='play'||stick||e.button!==0)return;
  audioInit();e.preventDefault();
- const now=performance.now(),r=stageEl.getBoundingClientRect();
- stick={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,started:now,dragged:false};
- stageEl.setPointerCapture(e.pointerId);
- const joy=$('joy');joy.style.left=(e.clientX-r.left)+'px';joy.style.top=(e.clientY-r.top)+'px';
+ const now=performance.now(),owner=e.currentTarget;
+ stick={owner,id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,started:now,dragged:false};
+ owner.setPointerCapture(e.pointerId);
+ const joy=$('joy');joy.style.left=e.clientX+'px';joy.style.top=e.clientY+'px';
  joy.style.display='block';joy.firstChild.style.transform='';
  if(previousTap&&now-previousTap.time<290&&Math.hypot(e.clientX-previousTap.x,e.clientY-previousTap.y)<36)tryDash();
  previousTap=null;
-});
-stageEl.addEventListener('pointermove',e=>{
+}
+function moveStick(e){
  if(stick?.id!==e.pointerId)return;
  stick.x=e.clientX;stick.y=e.clientY;
  const dx=stick.x-stick.ox,dy=stick.y-stick.oy,length=Math.hypot(dx,dy),scale=Math.min(1,34/(length||1));
  if(length>9)stick.dragged=true;
  $('joy').firstChild.style.transform=`translate(${dx*scale}px,${dy*scale}px)`;
-});
+}
 function endStick(e){
  if(stick?.id!==e.pointerId)return;
  const shortTap=e.type==='pointerup'&&!stick.dragged&&performance.now()-stick.started<220;
  resetStick();
  if(shortTap)previousTap={x:e.clientX,y:e.clientY,time:performance.now()};
 }
-for(const event of ['pointerup','pointercancel','lostpointercapture'])stageEl.addEventListener(event,endStick);
+for(const surface of movementSurfaces){
+ surface.addEventListener('pointerdown',startStick);
+ surface.addEventListener('pointermove',moveStick);
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(event,endStick);
+}
 addEventListener('blur',()=>{keys.clear();resetStick();if(state==='play')pauseGame()});
 function bindSkill(id,action){
  const button=$(id);
@@ -2187,7 +2239,7 @@ function tryDash(){
  let d=inputDir();if(!d){const v=Math.hypot(G.p.vx,G.p.vy);d=v>20?[G.p.vx/v,G.p.vy/v]:[G.p.face,0]}
  const sp=ST.speed()*2.7;G.p.vx=d[0]*sp;G.p.vy=d[1]*sp;G.dashT=.2;G.dashCd=.85;G.dashes=(G.dashes||0)+1;SFX.dash();shake(2);
  for(let i=0;i<10;i++)G.parts.push({x:G.p.x,y:G.p.y,vx:-d[0]*rand(60,180)+rand(-30,30),vy:-d[1]*rand(60,180)+rand(-30,30),life:.35,max:.4,color:'#e8fff4',size:rand(1.5,3)});
- if(!S.seenDash){S.seenDash=1;persist()}
+ drillEvent('dash');if(!G.drill&&!S.seenDash){S.seenDash=1;persist()}
 }
 function setupSpeed(){
  G.dashT=0;G.dashCd=0;G.ghosts=[];G.pads=[];
@@ -2474,6 +2526,7 @@ window.MeowGameBridge={
    if(S.cipherRewardDay===day)return false;
    S.cipherRewardDay=day;grant({coins:250});return true;
  },
+ startDrill(){startStage(1,{practice:true})},
  getPuzzle(){return {...S.clonePuzzle}},
  setPuzzle(record){S.clonePuzzle={...record};persist(true)},
  restoreSave(raw){try{const x=unpackSave(raw);if(!x||x.tampered||x.data?.v!==2)return false;const d=defaults();S=Object.assign(d,x.data,{upg:{...d.upg,...x.data.upg},pass:{...d.pass,...x.data.pass,prem:true},stats:{...d.stats,...x.data.stats},arcade:{...d.arcade,...x.data.arcade}});persist(true);refreshCur();if(state==='lobby')renderLobby();return true}catch{return false}},
@@ -2484,7 +2537,7 @@ window.MeowGameBridge={
  setArcade(a){S.arcade={day:String(a.day||''),plays:Math.max(0,+a.plays||0),best:Math.max(0,+a.best||0)};persist(true)},
  grantCoins(n){grant({coins:Math.max(0,Math.min(700,Math.floor(+n||0)))})},
  notify:t=>toast(String(t)),
- disablePurchases(){PAY.buy=async()=>{toast('현금 결제는 제공하지 않아요.');return false};buy=async()=>{toast('현금 결제는 제공하지 않아요.');return false};S.pass.prem=true;openPiggy=function(){return modal('<span class="eyebrow">FREE PLAY</span><h2>다이아 모으기</h2><p class="sub">현금 저금통 상품은 제공하지 않아요. 다이아는 출석, 미션, 스테이지와 무료 이벤트 보상으로 얻을 수 있습니다.</p>')};sosCard=()=>'';openShop=function(){return modal('<span class="eyebrow">FREE PLAY</span><h2>무료 교환소</h2><p class="sub">현금 결제와 유료 상품은 비활성화되어 있어요. 코인 강화·출석·미션·스테이지 보상으로 모으고, 오늘의 도전과 무료 뽑기를 즐겨보세요.</p><div class="list"><div class="li"><div class="ico">🛠️</div><div class="bd"><b>청소기 강화</b><small>고양이 메뉴에서 코인으로 강화할 수 있어요.</small></div></div><div class="li"><div class="ico">📜</div><div class="bd"><b>미션과 출석</b><small>보상 탭에서 다이아와 뽑기권을 모아요.</small></div></div><div class="li"><div class="ico">🐾</div><div class="bd"><b>냥냥 패스</b><small>모든 트랙을 플레이 보상으로 무료 해금합니다.</small></div></div></div>')};openEvent=function(){const m=modal('<span class="eyebrow">SEASON EVENT</span><h2>시즌 고양이 작전</h2><p class="sub">기간 한정 보상은 게임 플레이와 무료 뽑기로 획득할 수 있어요. 현금 패키지는 제공하지 않습니다.</p><button class="btn pink big" data-gacha style="width:100%">🎁 무료 뽑기 보기</button>');m.querySelector('[data-gacha]').onclick=()=>{closeModal(m);openGacha()};return m}}
+ disablePurchases(){PAY.buy=async()=>{toast('현금 결제는 제공하지 않아요.');return false};buy=async()=>{toast('현금 결제는 제공하지 않아요.');return false};S.pass.prem=true;openPiggy=function(){return modal('<span class="eyebrow">FREE PLAY</span><h2>다이아 모으기</h2><p class="sub">현금 저금통 상품은 제공하지 않아요. 다이아는 출석, 미션, 스테이지와 무료 이벤트 보상으로 얻을 수 있습니다.</p>')};sosCard=()=>'';openShop=function(){return modal('<span class="eyebrow">FREE PLAY</span><h2>교환소</h2><button class="btn gold big" data-supporter>★ 별빛 서포터 배지 · ₩1,000</button><p class="sub">코인 강화·출석·미션·스테이지 보상으로 모으고, 오늘의 도전과 무료 뽑기를 즐겨보세요.</p><div class="list"><div class="li"><div class="ico">🛠️</div><div class="bd"><b>청소기 강화</b><small>고양이 메뉴에서 코인으로 강화할 수 있어요.</small></div></div><div class="li"><div class="ico">📜</div><div class="bd"><b>미션과 출석</b><small>보상 탭에서 다이아와 뽑기권을 모아요.</small></div></div><div class="li"><div class="ico">🐾</div><div class="bd"><b>냥냥 패스</b><small>모든 트랙을 플레이 보상으로 무료 해금합니다.</small></div></div></div>')};openEvent=function(){const m=modal('<span class="eyebrow">SEASON EVENT</span><h2>시즌 고양이 작전</h2><p class="sub">기간 한정 보상은 게임 플레이와 무료 뽑기로 획득할 수 있어요. 현금 패키지는 제공하지 않습니다.</p><button class="btn pink big" data-gacha style="width:100%">🎁 무료 뽑기 보기</button>');m.querySelector('[data-gacha]').onclick=()=>{closeModal(m);openGacha()};return m}}
 };
 window.MeowGameBridge.disablePurchases();
 </script>

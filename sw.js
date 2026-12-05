@@ -1,5 +1,5 @@
-const CACHE='meow-clones-release-5.3.0-01';
-const files=['./art-bank.js','./index.html','./pretest.html','./firebase-online.js','./clone-puzzle.js','./paw-cipher.js','./arcade.css','./firebase-sdk.js','./manifest.json','./pretest-manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
+const CACHE='meow-clones-release-5.4.0-01';
+const files=['./art-bank.js','./index.html','./pretest.html','./firebase-online.js','./clone-puzzle.js','./paw-cipher.js','./supporter.js','./arcade.css','./firebase-sdk.js','./manifest.json','./pretest-manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
 const assetURLs=new Set(files.map(file=>new URL(file,self.registration.scope).href));
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting()));

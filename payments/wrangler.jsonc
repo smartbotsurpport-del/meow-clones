@@ -1,0 +1,5 @@
+{
+  "name":"meow-clones-pay","main":"worker.mjs","compatibility_date":"2025-11-01","workers_dev":true,"preview_urls":false,
+  "vars":{"GAME_ORIGIN":"https://meowclones.web.app","SELLER":"meowclones","FIREBASE_KEY":"AIzaSyB3MtULSsM06LGr3r_4CMg1TPJO4gUFdMI"},
+  "d1_databases":[{"binding":"DB","database_name":"meow-clones-orders","database_id":"REPLACE_WITH_D1_ID"}]
+}
