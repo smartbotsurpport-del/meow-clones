@@ -39,6 +39,13 @@ body.skills-left #play .pctl{flex-direction:row-reverse}
 .star-supporter #profBtn::after{content:"★";color:#ffce54;font-size:19px;text-shadow:0 0 6px #aa7213}
 #play #joy{position:fixed;z-index:8}
 #play .pctl #feverBox{pointer-events:auto;touch-action:none;user-select:none;-webkit-touch-callout:none;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+@media (pointer:coarse){
+ #feverBox small span:first-child::after{content:" · 이동";font-weight:600}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ #play .pctl #feverBox{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(9px,env(safe-area-inset-bottom));width:clamp(110px,25vw,185px);background:#102520dd;border-radius:10px;padding:6px 10px}
+ body.skills-left #play .pctl #feverBox{right:max(12px,env(safe-area-inset-right));left:auto}
+}
 @media (any-pointer:fine){
  #play [data-shortcut]::after{content:attr(data-shortcut);position:absolute;left:50%;bottom:0;transform:translateX(-50%);border:1px solid #849f97;border-radius:4px;padding:0 4px;font:700 10px/13px system-ui;color:#fff;background:#18302c;pointer-events:none}
 }

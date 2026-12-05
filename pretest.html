@@ -434,6 +434,8 @@ nav.bottom button span{font-size:clamp(17px,5.6vw,24px)}
 .mx-pill{display:inline-flex;align-items:center;padding:5px 9px;border:1px solid #ffffff24;border-radius:99px;background:#07120d99;font-size:11px;font-weight:850}
 @media(max-width:380px){.mx-box{padding:16px;border-radius:19px}.mx-box h2{font-size:22px}nav.bottom button{font-size:9px}nav.bottom button span{font-size:18px}}
 @media(prefers-reduced-motion:reduce){#playBtn,.sb.hot,nav.bottom .glow span{animation:none!important;transition:none!important}}
+
+#play{touch-action:none} #stageBg{pointer-events:none} #joy{z-index:20} .pctl{position:relative;z-index:7} .pcKeys{display:none;text-align:center;color:#b9cec3;font-size:11px;padding:3px 8px;pointer-events:none} @media (hover:hover) and (pointer:fine){.pcKeys{display:block} #dashBtn span:after{content:'SHIFT';font-size:9px} #ultBtn span:after{content:'E / Q';font-size:9px} #decoyBtn span:after{content:'SPACE';font-size:9px}} @media(max-height:560px) and (orientation:landscape){.pctl{position:absolute}.pcKeys{position:absolute;bottom:0;left:0;z-index:8}}
 </style>
 </head>
 <body data-build="pretest">
@@ -479,7 +481,7 @@ nav.bottom button span{font-size:clamp(17px,5.6vw,24px)}
   </div>
   <div class="pbar"><div id="pEvi"></div><span id="pObj" hidden></span><div id="pMsg"></div></div>
   <div id="stage"><div id="stageBg"></div><canvas id="game" width="900" height="600" aria-label="게임 화면. 방향키, WASD 또는 드래그로 이동"></canvas></div><div id="joy" aria-hidden="true"><i></i></div>
-  <div class="pctl">
+  <div class="pcKeys">WASD / 방향키 이동 · J / Space 분신·교대 · K / Shift 대시 · L / E / Q 궁극기 · P / Esc 정지</div><div class="pctl">
    <div class="fever" id="feverBox" title="드래그로 이동"><small><span>FEVER</span><span id="comboTag"></span></small><i class="bar"><i id="feverFill"></i></i></div>
    <button class="decoy dash" id="dashBtn" aria-label="대시" data-shortcut="K" aria-keyshortcuts="K Shift" title="대시 · K Shift"><span><b>💨</b>대시</span></button>
    <button class="decoy ult" id="ultBtn" aria-label="궁극기" data-shortcut="L" aria-keyshortcuts="L E Q" title="궁극기 · L E Q"><span><b id="ultIc">🌀</b>궁극기</span></button>
@@ -938,11 +940,16 @@ function shadowSwap(){
  const shadow=G.decoy,p=G.p;
  if(!clearPath(shadow.x,shadow.y)){msg('여기에는 착지할 수 없어요.',1);return}
  const before={x:p.x,y:p.y};
+ const escapeBonus=!G.drill&&G.heat>=.45&&dist(p,shadow)>=48;
  p.x=shadow.x;p.y=shadow.y;p.vx=0;p.vy=0;
  shadow.x=before.x;shadow.y=before.y;shadow.path=[before];shadow.swapped=true;
  G.phaseSwaps=(G.phaseSwaps||0)+1;drillEvent('swap');G.invul=Math.max(G.invul,.22);
  emit(before.x,before.y,'#d4a5ff',18);emit(p.x,p.y,'#9ff3c9',18);
- pop('그림자 교대!',p.x,p.y-50,'#d9bdff',17);SFX.decoy();vib(16);
+ if(escapeBonus&&!seen()){
+  G.heat=0;G.closeCall=false;G.score+=150;addFever(20);
+  pop('위기 탈출 +150',p.x,p.y-50,'#ffe590',18);msg('위기 교대! 감시를 벗어나 피버 +20',2);SFX.boost();
+ }else{pop('그림자 교대!',p.x,p.y-50,'#d9bdff',17);SFX.decoy()}
+ vib(16);
 }
 function useDecoy(){
  if(state!=='play'||!G)return;if(G.mods.has('nodecoy')){pop('🚫 분신 봉인!',G.p.x,G.p.y-60,'#ff9a8a',16);return}if(canSwapShadow()){shadowSwap();return}if(G.charge<1)return;
@@ -1268,7 +1275,7 @@ function draw(){
    STAGE END
    ========================================================= */
 function winStage(){
- if(G.c.boss&&STORY_POST[G.s]&&!S.story['post'+G.s]){S.story['post'+G.s]=1;persist();state='end';showDialogue(STORY_POST[G.s],()=>winStage());return}
+ if(G.c.boss&&STORY_POST[G.s]&&!S.story['v7post'+G.s]){S.story['v7post'+G.s]=1;persist();state='end';showDialogue(STORY_POST[G.s],()=>winStage());return}
  state='end';const c=G.c,t=G.t;if(G.mods.has('glass'))G.score*=2;S.failStreak=0;
  const stars=1+(G.hits===0&&G.revives===0?1:0)+(t<=c.par?1:0);
  const prevStars=S.stars[G.s]||0,firstClear=!prevStars;
@@ -1565,7 +1572,7 @@ const DOCS={
  terms:['이용약관',`<b>제1조 (서비스)</b> 「야옹 분신 작전」은 스테이지 잠입 게임, 플레이 보상, 계정 기반 클라우드 저장 및 코드형 친선 대전을 제공합니다.<br><br><b>제2조 (게임 재화)</b> 코인·다이아·뽑기권은 게임 안에서만 사용하는 플레이 재화이며 현금으로 환전되지 않습니다. 서포터 배지는 계정당 한 번 구매하는 프로필 장식입니다. 결제 서버가 연결된 일반판에서 구매할 수 있습니다.<br><br><b>제3조 (계정과 데이터)</b> 로컬 진행 데이터는 이 기기의 브라우저 저장소에, 로그인한 계정의 클라우드 진행 데이터는 Firebase에 저장될 수 있습니다. 테스트 빌드 데이터는 출시 후보와 분리됩니다.<br><br><b>제4조 (공정 이용)</b> 데이터 변조, 비정상 재화 획득, 버그 악용, 타인의 계정 무단 사용을 금지합니다. 친선 대전 기록은 보상·공식 랭킹에 연결되지 않습니다.<br><br><b>제5조 (운영 정보)</b> MEOW CLONES 고객지원 · ${SUPPORT_EMAIL}`],
  privacy:['개인정보처리방침',`<b>시행일</b> 2026-12-05<br><br><b>1. 처리 항목과 목적</b> Firebase Authentication은 이메일 주소와 계정 식별자(UID)를 계정 생성·로그인·이메일 인증에 처리합니다. 게임은 닉네임과 진행 데이터(JSON 저장본)를 Cloud Firestore의 본인 계정 문서에 저장해 기기 간 진행도 동기화에 사용합니다. 친선 대전 중에는 Realtime Database에 방 코드, UID, 닉네임, 진행 거리·탭 수와 시각을 전송해 상대에게 실시간 표시합니다. 비밀번호는 게임 저장 데이터에 기록하지 않습니다.<br><br><b>2. 기기 저장 및 외부 서비스</b> 게임 진행·설정은 브라우저 저장소에도 저장됩니다. 웹 앱 설치를 위해 정적 파일을 기기에 캐시할 수 있습니다. 계정·클라우드 기능은 Google Firebase(Authentication, Cloud Firestore, Realtime Database)를 이용하며, 저장 위치는 Firebase 프로젝트의 데이터베이스 설정을 따릅니다. 별빛 서포터 배지 구매 시 결제 서버가 계정 UID·주문번호·금액·결제 상태를 Cloudflare D1에 기록하고 구매자 휴대전화 번호를 PayApp에 전달합니다. 게임의 주문 DB에는 휴대전화 번호를 저장하지 않습니다.<br><br><b>3. 보관과 삭제</b> 브라우저 저장은 설정의 데이터 초기화 또는 브라우저 데이터 삭제로 지울 수 있습니다. Firebase 계정과 클라우드 저장은 계정 삭제 요청을 처리할 때까지 남을 수 있습니다. 현재 게임 안에 계정 삭제 기능이 없으므로 아래 문의처에 계정 이메일과 삭제 요청을 보내야 합니다. 대전방 기록은 방 종료·연결 종료 시 삭제되도록 구성했습니다.<br><br><b>4. 이용자 문의</b> MEOW CLONES 고객지원 · 계정·열람·삭제 문의 ${SUPPORT_EMAIL}`],
  refund:['결제 안내',`별빛 서포터 배지는 1,000원 단건 상품입니다. 결제 확인 후 구매 계정의 로비 프로필에 표시됩니다. 사전 테스트판에서는 결제가 닫혀 있습니다.<br><br>결제 확인·취소·환불 문의는 ${SUPPORT_EMAIL}로 계정 이메일과 PayApp 주문번호를 보내 주세요. 카드번호와 비밀번호는 보내지 마세요.`],
- news:['업데이트 소식',`<b>v5.4</b> 피버 바 조이스틱, J·K·L 기술 단축키, 개인 기록에 도전하는 옥상 훈련<br><br><b>v5.3</b> 이동 중 분신·대시·궁극기, 그림자 교대, 왼손 배치, 발자국 암호<br><br><b>v5.2</b> 거울 금고 퍼즐, 친구 질주 황금 발걸음, 계정별 진행도 복원 및 오프라인 플레이<br><br><b>v5.1</b> 이메일 계정·클라우드 세이브, 1:1 실시간 질주, 반사신경 미니게임, 모바일 설치 지원, 무료 플레이 보상과 확률표 정비<br><br><b>v5.0</b> 감시 카메라·레이저 철책, 보스 탐지 파동, 스테이지 보너스 목표, 접근성 옵션<br><br><b>v4.0</b> 궁극기, 무한 러시, 오늘의 도전, 황금 쥐, 우편함`]
+ news:['업데이트 소식',`<b>v5.4</b> 피버 바 조이스틱, J·K·L 단축키, 옥상 훈련 타임어택, 감시망을 벗어나는 위기 교대<br><br><b>v5.3</b> 이동 중 분신·대시·궁극기, 그림자 교대, 왼손 배치, 발자국 암호<br><br><b>v5.2</b> 거울 금고 퍼즐, 친구 질주 황금 발걸음, 계정별 진행도 복원 및 오프라인 플레이<br><br><b>v5.1</b> 이메일 계정·클라우드 세이브, 1:1 실시간 질주, 반사신경 미니게임, 모바일 설치 지원, 무료 플레이 보상과 확률표 정비<br><br><b>v5.0</b> 감시 카메라·레이저 철책, 보스 탐지 파동, 스테이지 보너스 목표, 접근성 옵션<br><br><b>v4.0</b> 궁극기, 무한 러시, 오늘의 도전, 황금 쥐, 우편함`]
 }; function openDoc(k){const d=DOCS[k];if(!d)return;modal(`<h2>${d[0]}</h2><div class="doc">${d[1]}</div>`)} document.addEventListener('click',e=>{const a=e.target.closest('[data-doc]');if(a){e.preventDefault();a.dataset.doc==='odds'?openOdds():openDoc(a.dataset.doc)}});
 /* ---------- accessibility / quality ---------- */
 function applyPrefs(){document.body.classList.toggle('skills-left',!!S.leftHand);document.body.classList.toggle('calm',!!S.calm);document.body.classList.toggle('lowq',!!S.lowq)}
@@ -1999,7 +2006,7 @@ function openSettings(){
   <div class="row" style="margin-top:4px"><button class="btn sm" id="svEx">💾 세이브 코드 내보내기</button><button class="btn sm" id="svIm">📥 불러오기</button></div>
   <div class="row"><button class="btn sm" id="stCloud">☁️ 계정·클라우드</button><button class="btn sm pink" id="stReset">이 기기 초기화</button></div>
   <h3 class="sh">정보</h3><div class="links"><a data-cine>🎬 오프닝 다시 보기</a><a data-doc="news">업데이트 소식</a><a data-doc="terms">이용약관</a><a data-doc="privacy">개인정보처리방침</a><a data-doc="refund">결제 안내</a><a data-doc="odds">확률 정보</a><a href="mailto:${SUPPORT_EMAIL}">고객센터</a></div>
-  <div class="tgl">⌨️ 조작<small style="color:#b4c9be">WASD/방향키 이동 · J/Space 분신·교대 · K/Shift 대시 · L/E/Q 궁극기 · P 정지</small></div>
+  <div class="tgl">⌨️ 조작<small style="color:#b4c9be">WASD/방향키 이동 · J/Space 분신·교대 · K/Shift 대시 · L/E/Q 궁극기 · P/Esc 정지</small></div>
   <p class="demo">야옹 분신 작전 v${VERSION} · 로컬 저장 + 로그인 시 Firebase 클라우드 저장</p>`;
   m.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;S[k]=!S[k];if(k==='lowq')S.lowqAuto=S.lowq?true:false;persist();audioInit();if(AU.sfx)AU.sfx.gain.value=S.snd?1:0;if(AU.mus)AU.mus.gain.value=S.mus?.55:0;applyPrefs();if(k==='lowq')fitCanvas();SFX.click();draw()});
   m.querySelector('#nkGo').onclick=()=>{S.nick=m.querySelector('#nkIn').value.trim().slice(0,10);persist();toast('닉네임 저장: '+(S.nick||'익명의 수사냥'))};
@@ -2096,7 +2103,7 @@ addEventListener('keydown',e=>{
  }else if(state==='lobby'&&!modalOpen()&&(k==='enter'||e.code==='Space')){e.preventDefault();$('playBtn').click()}
 });
 addEventListener('keyup',e=>keys.delete(moveCodes[e.code]));
-const movementSurfaces=[$('stage'),$('feverBox')];
+const playSurface=$('play');
 let previousTap=null;
 function resetStick(){
  const id=stick?.id,owner=stick?.owner;
@@ -2104,9 +2111,9 @@ function resetStick(){
  if(owner?.hasPointerCapture(id))owner.releasePointerCapture(id);
 }
 function startStick(e){
- if(state!=='play'||stick||e.button!==0)return;
+ if(state!=='play'||stick||e.button!==0||e.target.closest('button,.phud,.pcKeys'))return;
  audioInit();e.preventDefault();
- const now=performance.now(),owner=e.currentTarget;
+ const now=performance.now(),owner=e.target.closest('#feverBox,#stage')||playSurface;
  stick={owner,id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,started:now,dragged:false};
  owner.setPointerCapture(e.pointerId);
  const joy=$('joy');joy.style.left=e.clientX+'px';joy.style.top=e.clientY+'px';
@@ -2127,11 +2134,9 @@ function endStick(e){
  resetStick();
  if(shortTap)previousTap={x:e.clientX,y:e.clientY,time:performance.now()};
 }
-for(const surface of movementSurfaces){
- surface.addEventListener('pointerdown',startStick);
- surface.addEventListener('pointermove',moveStick);
- for(const event of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(event,endStick);
-}
+playSurface.addEventListener('pointerdown',startStick);
+playSurface.addEventListener('pointermove',moveStick);
+for(const event of ['pointerup','pointercancel','lostpointercapture'])playSurface.addEventListener(event,endStick);
 addEventListener('blur',()=>{keys.clear();resetStick();if(state==='play')pauseGame()});
 function bindSkill(id,action){
  const button=$(id);
@@ -2171,35 +2176,308 @@ Promise.all(pics.map(i=>(i.decode?i.decode().catch(()=>{}):Promise.resolve()).th
    ========================================================= */
 /* ---------- story ---------- */
 const CHAPTERS=[
- {case:'사건 파일 #1 · 쿠키 실종 사건',sum:'집사가 구운 쿠키가 사라졌다. 수염에 묻은 부스러기를 숨겨라!'},
- {case:'사건 파일 #2 · 장어 초밥 도난 사건',sum:'이번엔 진짜 억울하다! 누명을 벗으려면 흔적부터 지워야 해.'},
+ {case:'사건 파일 #1 · 쿠키 실종 사건',sum:'쿠키 12개 실종. 나비가 먹은 건 11개. 마지막 하나의 행방을 찾아라!'},
+ {case:'사건 파일 #2 · 장어 초밥 도난 사건',sum:'두 번째 사건 현장에 나타난 별 모양 쪽지. 누가 우리를 부르는 걸까?'},
  {case:'사건 파일 #3 · 사라진 별 사건',sum:'밤하늘의 별이 하나씩 사라진다. 진범은 누구?'},
  {case:'악몽 사건 파일',sum:'꿈속에서 사건이 다시 시작됐다. 더 빠르고, 더 위험하게.'}
 ];
 const STORY={
- 1:[['owner','(쿠당탕) …어? 쿠키 접시가 비어있잖아?!'],['nabi','히익! 집사가 깼다냥!'],['chief','나비, 네 수염에 쿠키 부스러기가 잔뜩이다. 증거를 숨겨라.'],['nabi','반짝이는 부스러기를 모아서… 초록 은닉처에 숨기면 되는 거지?']],
- 2:[['cheese','나비! 나도 도울게. 저기 금고 보여?'],['cheese','발판 두 개를 동시에 밟아야 열린대. 분신으로 하나를 눌러!'],['nabi','분신이 발판을 누르는 동안… 내가 반대쪽으로!']],
- 3:[['nabi','손전등 불빛이 점점 빨라지는데…'],['chief','두 번 탭하면 대시다. 빛 사이를 번개처럼 빠져나가라.']],
- 4:[['chief','감시 카메라다. 시선이 지나간 직후가 기회다.'],['cheese','부스트 패드를 밟으면 슝~ 날아간대!']],
- 5:[['cheese','레이저까지?! 이 집 대체 뭐야…'],['nabi','깜빡이는 순간을 노려서 지나가자!']],
- 6:[['robot0','삐빅. 침입자 감지. 바닥의 모든 부스러기를 제거한다.'],['nabi','그 부스러기는 내 알리바이라고!'],['chief','증거를 숨길 때마다 녀석의 회로가 과부하된다. 전부 숨겨라!']],
- 7:[['robot0','(무전) 삐빅… 초밥집에서 장어 초밥이 사라졌다. 범인은… 고양이.'],['nabi','이번엔 진짜 나 아니야!!'],['chief','누명을 벗으려면 우리 흔적부터 지우고 진범을 쫓자.']],
- 8:[['cheese','레일 위에 올라타면 엄청 빨라! 급행이다~'],['nabi','연어 냄새… 참아야 해…']],
- 9:[['chief','발자국이 작다. 진범은 아기 고양이일지도 모른다.']],
- 10:[['cheese','저 경비견, 분신을 쫓아가는 거 봤어?'],['nabi','좋아, 시선을 끌고 그 틈에!']],
- 11:[['cheese','금고 안에 연어 붕어가 갇혀 있대! 구해주자!']],
- 12:[['robot1','주문하지 않은 손님은… 돌려보낸다!'],['nabi','손님 아니고 탐정이거든!']],
- 13:[['chief','별들이 하나씩 사라지고 있다. 진범은 이곳에 있다.'],['nabi','별문을 통과하면 순식간에 반대편이야!']],
- 14:[['cheese','이 천문관… 너무 어두워.'],['chief','어둠 속에서도 레이저는 빛난다. 침착하게.']],
- 15:[['nabi','바닥에… 반짝이는 별가루가 이어져 있어!'],['cheese','코인 길을 따라 달리면 속도가 붙어!']],
- 16:[['nabi','이 발자국… 정말 아기 고양이야.']],
- 17:[['chief','진범은 저 거대한 감시자 너머에 있다. 마지막이다, 나비.']],
- 18:[['robot2','별을 훔친 건 너희 고양이다!'],['nabi','증거 있어?'],['robot2','……증거가 모두 사라졌다.'],['nabi','그럼 이제 네가 사라질 차례야!']]
+ "1": [
+  [
+   "owner",
+   "쿠키 12개가 사라졌어! CCTV 확인해야겠다."
+  ],
+  [
+   "nabi",
+   "열한 개만 먹었는데? 잠깐, 나머지 하나는 누구야?"
+  ],
+  [
+   "chief",
+   "일단 부스러기를 초록 은닉처에 숨겨. 사건 번호는 001이다."
+  ],
+  [
+   "nabi",
+   "내가 용의자이자 탐정이라고?!"
+  ]
+ ],
+ "2": [
+  [
+   "cheese",
+   "금고에서 이상한 별 모양 쪽지를 발견했어!"
+  ],
+  [
+   "chief",
+   "발판 두 개를 동시에 눌러야 한다. 분신을 써."
+  ],
+  [
+   "nabi",
+   "분신아, 야근 수당은 츄르로 줄게."
+  ]
+ ],
+ "3": [
+  [
+   "owner",
+   "청소기 속도를 최대로 올려 볼까?"
+  ],
+  [
+   "nabi",
+   "집사야 그거 청소기가 아니라 나라고!"
+  ],
+  [
+   "chief",
+   "두 번 탭하거나 Shift로 대시해!"
+  ]
+ ],
+ "4": [
+  [
+   "cheese",
+   "카메라 기록에 우리 말고 다른 작은 그림자가 있어."
+  ],
+  [
+   "chief",
+   "카메라 시선을 피하고 부스트 패드를 이용해."
+  ],
+  [
+   "nabi",
+   "좋아. 쿠키 한 개의 행방을 찾는다!"
+  ]
+ ],
+ "5": [
+  [
+   "nabi",
+   "쿠키 하나 때문에 레이저까지 설치했다고?"
+  ],
+  [
+   "cheese",
+   "저기 별 모양 스티커! 금고 쪽지랑 똑같아."
+  ],
+  [
+   "chief",
+   "레이저가 꺼지는 순간을 노려."
+  ]
+ ],
+ "6": [
+  [
+   "robot0",
+   "쿠키 절도범 검거 모드. 용의자: 고양이 전원."
+  ],
+  [
+   "nabi",
+   "전원이라니! 수사 방식이 너무 대충이잖아!"
+  ],
+  [
+   "chief",
+   "증거를 숨길 때마다 녀석의 회로가 과부하된다. 전부 숨겨!"
+  ]
+ ],
+ "7": [
+  [
+   "robot0",
+   "복구 완료. 새 신고: 장어 초밥 실종."
+  ],
+  [
+   "nabi",
+   "이번엔 진짜 안 먹었어. 아직은."
+  ],
+  [
+   "chief",
+   "현장에 같은 별 모양 쪽지가 있다. 우연이 아니야."
+  ]
+ ],
+ "8": [
+  [
+   "cheese",
+   "레일을 타면 급행이다!"
+  ],
+  [
+   "nabi",
+   "초밥이 나보다 빠르면 자존심 상하는데."
+  ],
+  [
+   "chief",
+   "시식 금지. 수사 중이다."
+  ]
+ ],
+ "9": [
+  [
+   "chief",
+   "작은 발자국과 별가루. 범인은 아기 고양이일 가능성이 높다."
+  ],
+  [
+   "nabi",
+   "그럼 쿠키 한 개도 그 녀석이?"
+  ]
+ ],
+ "10": [
+  [
+   "cheese",
+   "경비견이 분신을 따라간다!"
+  ],
+  [
+   "nabi",
+   "좋아, 분신아. 너 오늘 직원 평가 A다."
+  ]
+ ],
+ "11": [
+  [
+   "cheese",
+   "금고에 연어 붕어가 갇혀 있어!"
+  ],
+  [
+   "nabi",
+   "구출 작전 시작. 먹는 작전 아님. 아마도."
+  ]
+ ],
+ "12": [
+  [
+   "robot1",
+   "예약 명단에 없는 고양이입니다. 접시로 퇴장시킵니다."
+  ],
+  [
+   "nabi",
+   "별점 1점 줄 거야!"
+  ],
+  [
+   "chief",
+   "증거를 확보해. 별 쪽지의 출처를 알아내자."
+  ]
+ ],
+ "13": [
+  [
+   "chief",
+   "쪽지의 좌표는 천문관이다. 별들이 사라지고 있어."
+  ],
+  [
+   "nabi",
+   "쿠키에서 우주까지? 사건 규모가 너무 커졌잖아."
+  ],
+  [
+   "cheese",
+   "별문을 이용하면 반대편으로 이동할 수 있어!"
+  ]
+ ],
+ "14": [
+  [
+   "cheese",
+   "어둠 속에서 누가 울고 있는 것 같아."
+  ],
+  [
+   "chief",
+   "레이저를 피하면서 소리의 출처를 찾아."
+  ]
+ ],
+ "15": [
+  [
+   "nabi",
+   "별가루 길 옆에 쿠키 부스러기가 있어!"
+  ],
+  [
+   "cheese",
+   "코인 길을 따라가자. 속도도 붙어!"
+  ]
+ ],
+ "16": [
+  [
+   "nabi",
+   "작은 발자국 옆에 편지가 있어. 별을 집으로 돌려보내 주세요…?"
+  ],
+  [
+   "chief",
+   "단순한 절도가 아닐지도 모르겠군."
+  ]
+ ],
+ "17": [
+  [
+   "cosmo",
+   "제발… 감시자가 오기 전에 도와줘!"
+  ],
+  [
+   "nabi",
+   "저 목소리다!"
+  ],
+  [
+   "chief",
+   "마지막 감시자를 넘어야 한다."
+  ]
+ ],
+ "18": [
+  [
+   "robot2",
+   "별 반출 금지. 모든 고양이를 영구 추방한다."
+  ],
+  [
+   "nabi",
+   "잠깐! 왜 코스모가 울고 있는지부터 들어 봐!"
+  ],
+  [
+   "robot2",
+   "감정 처리 기능 없음."
+  ],
+  [
+   "nabi",
+   "그럼 우리가 직접 보여주지!"
+  ]
+ ]
 };
 const STORY_POST={
- 6:[['robot0','삐…빅… 너의 청소 실력… 인정… 한다…'],['owner','어머, 바닥이 반짝반짝하네? 우리 나비 착하다~'],['nabi','(완전범죄 성공이다냥.)'],['chief','사건 파일 #1 종결. 그런데… 초밥집에서 연락이 왔다.']],
- 12:[['robot1','…당신, 손님이 아니라 탐정이었군요. 이건 서비스입니다.'],['cheese','장어 초밥은 아무도 안 훔쳤대! 그냥 레일 끝에 걸려 있었어!'],['chief','하지만 진짜 사건은 따로 있다. 천문관의 별이 사라지고 있어.']],
- 18:[['chief','진범은… 별을 사랑하던 아기 고양이 「코스모」였다.'],['cosmo','별이 너무 예뻐서… 하나만 가지려고 했는데… 미안해.'],['nabi','괜찮아. 같이 별을 하늘에 돌려놓자!'],['cosmo','…응! 고마워, 나비 언니!'],['chief','사건 파일 #3 종결. 코스모 냥이 뽑기에 합류했다. 그리고 악몽 사건 파일이 열렸다…']]
+ "6": [
+  [
+   "robot0",
+   "오류. 바닥 청결도 100%. 용의자에게 감사장을 발급합니다."
+  ],
+  [
+   "owner",
+   "나비야, 착하다! 쿠키 하나 더 줄까?"
+  ],
+  [
+   "nabi",
+   "증거를 추가하시면 곤란합니다."
+  ],
+  [
+   "chief",
+   "별 쪽지의 다음 좌표는 초밥집이다."
+  ]
+ ],
+ "12": [
+  [
+   "robot1",
+   "장어 초밥은 레일 끝에서 발견되었습니다. 사과드립니다."
+  ],
+  [
+   "cheese",
+   "별 쪽지 뒤에 천문관 주소가 있어!"
+  ],
+  [
+   "nabi",
+   "좋아. 이번 사건 수임료는 초밥으로 받을게."
+  ]
+ ],
+ "18": [
+  [
+   "cosmo",
+   "별이 예뻐서 하나만 가져가려 했는데… 기계가 멈춰서 전부 떨어졌어. 미안해."
+  ],
+  [
+   "nabi",
+   "쿠키도 네가 먹었어?"
+  ],
+  [
+   "cosmo",
+   "응. 배고팠어…"
+  ],
+  [
+   "chief",
+   "별을 돌려놓고 사건 종결이다."
+  ],
+  [
+   "nabi",
+   "다음부터는 같이 먹자. 집사 몰래 말고… 음, 그건 생각해 볼게."
+  ],
+  [
+   "chief",
+   "그런데 방금 청소왕에게서 이상한 무전이 왔다. 악몽 모드가 시작된다…"
+  ]
+ ]
 };
 const SPK={
  nabi:{n:'나비',c:'#9ff3c9',im:()=>skinImg('mint'),p:880},cheese:{n:'치즈',c:'#ffc68d',im:()=>skinImg('peach'),p:1040},
@@ -2228,7 +2506,7 @@ function showDialogue(lines,done){
  show();
 }
 function playStage(s){
- if(STORY[s]&&!S.story['pre'+s]){S.story['pre'+s]=1;persist();showScreen('lobby');showDialogue(STORY[s],()=>startStage(s))}
+ if(STORY[s]&&!S.story['v7pre'+s]){S.story['v7pre'+s]=1;persist();showScreen('lobby');showDialogue(STORY[s],()=>startStage(s))}
  else startStage(s);
 }
 /* ---------- speed: dash, pads, coin trails ---------- */
@@ -2431,8 +2709,8 @@ function chapterCard(s,done){const ch=Math.floor((s-1)/6),c=stageCfg(s),V=VEN[c.
  document.body.append(el);tone(110,1.2,'sine',.12,55);noiseHit(.05,1.2,0,500,null,'bandpass',4000);setTimeout(()=>{[60,64,67,72].forEach((m,i)=>tone(mtof(m),.6,'triangle',.04,mtof(m),i*.08))},400);
  let gone=false;const end=()=>{if(gone)return;gone=true;el.classList.add('out');setTimeout(()=>{el.remove();done&&done()},300)};el.onclick=end;setTimeout(end,2900)}
 function playStage(s){
- const go=()=>{if(STORY[s]&&!S.story['pre'+s]){S.story['pre'+s]=1;persist();showDialogue(STORY[s],()=>startStage(s))}else startStage(s)};
- if(s%6===1&&!S.story['ch'+s]){S.story['ch'+s]=1;persist();chapterCard(s,go)}else go();
+ const go=()=>{if(STORY[s]&&!S.story['v7pre'+s]){S.story['v7pre'+s]=1;persist();showDialogue(STORY[s],()=>startStage(s))}else startStage(s)};
+ if(s%6===1&&!S.story['v7ch'+s]){S.story['v7ch'+s]=1;persist();chapterCard(s,go)}else go();
 }
 /* ---------- opening cinematic (pure function of t) ---------- */
 let SIL=null;
