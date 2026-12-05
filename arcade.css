@@ -5,3 +5,33 @@
 #play .decoy.ready{animation:none}#play .decoy.ready b{animation:playpulse 1s infinite}
 #play #stage{isolation:isolate;overflow:hidden}#play #stageBg{pointer-events:none}#play .phud,#play .pbar,#play .pctl{position:relative;z-index:2}
 @media(prefers-reduced-motion:reduce){#play .decoy.ready b{animation:none}}
+#play .pctl button{touch-action:none;-webkit-touch-callout:none;user-select:none}
+#play #decoyBtn.swap-ready span{background:linear-gradient(140deg,#e3d5ff,#ab81e6);color:#28133c}
+#cloneLabel{font:inherit}
+.cipher-choice{margin-top:-8px;background:linear-gradient(120deg,#234456,#163b37);border-color:#81b5ad}
+#cipher p{line-height:1.55;font-size:14px}.cipher-readout{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#b7f3cf}
+.cipher-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cipher-grid button{min-height:66px;color:#eaf9f1;background:#243b3c;border:2px solid #69857d;border-radius:13px;touch-action:manipulation;display:grid;place-content:center}
+.cipher-grid button b{font-size:22px}.cipher-grid button span{font-size:13px}.cipher-grid button:disabled{opacity:1}
+.cipher-grid .lit,.cipher-grid button:active:enabled{background:#ffdd83;color:#302713;border-color:#fff5d6}
+#cipher-go[hidden]{display:none}#cipher-prompt{min-height:2em}
+#play .dash span{background:radial-gradient(circle at 30% 20%,#466573,#243c49)}
+#play .dash.ready span{background:radial-gradient(circle at 30% 20%,#b7f0ff,#61abc6);color:#113447}
+body.skills-left #play .pctl{flex-direction:row-reverse}
+@media(pointer:coarse) and (orientation:portrait){
+ #play .pctl{gap:7px;padding:6px max(9px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left))}
+ #play .pctl .decoy{width:clamp(48px,15vw,68px);height:clamp(48px,15vw,68px)}
+ #play .pctl #decoyBtn{width:clamp(60px,19vw,84px);height:clamp(60px,19vw,84px)}
+ #play .pctl .fever{min-width:0;flex:1}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #play .pctl,body.skills-left #play .pctl{position:absolute;z-index:6;right:max(8px,env(safe-area-inset-right));bottom:max(7px,env(safe-area-inset-bottom));left:auto;width:auto;display:grid;grid-template-columns:52px 62px;grid-template-rows:auto 48px 56px;gap:3px;align-items:end;justify-items:center;padding:0}
+ body.skills-left #play .pctl{left:max(8px,env(safe-area-inset-left));right:auto;direction:rtl}
+ #play .pctl .fever{grid-column:span 2;width:100%;pointer-events:none;direction:ltr}
+ #play .pctl .decoy{width:48px;height:48px}
+ #play .pctl .decoy span{inset:3px;font-size:10px}
+ #play .pctl .decoy b{font-size:16px}
+ #play .pctl #dashBtn{grid-area:3/1}
+ #play .pctl #ultBtn{grid-area:2/2}
+ #play .pctl #decoyBtn{grid-area:3/2;width:56px;height:56px}
+}

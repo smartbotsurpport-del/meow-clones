@@ -482,8 +482,9 @@ nav.bottom button span{font-size:clamp(17px,5.6vw,24px)}
   <div id="stage"><div id="stageBg"></div><canvas id="game" width="900" height="600" aria-label="게임 화면. 방향키, WASD 또는 드래그로 이동"></canvas><div id="joy"><i></i></div></div>
   <div class="pctl">
    <div class="fever" id="feverBox"><small><span>FEVER</span><span id="comboTag"></span></small><i class="bar"><i id="feverFill"></i></i></div>
+   <button class="decoy dash" id="dashBtn" aria-label="대시 (Shift)"><span><b>💨</b>대시</span></button>
    <button class="decoy ult" id="ultBtn" aria-label="궁극기 (E)"><span><b id="ultIc">🌀</b>궁극기</span></button>
-   <button class="decoy" id="decoyBtn" aria-label="야옹 분신 (Space)"><span><b>🐱</b>분신</span></button>
+   <button class="decoy" id="decoyBtn" aria-label="야옹 분신 (Space)"><span><b id="cloneIcon">🐱</b><strong id="cloneLabel">분신</strong></span></button>
   </div>
  </section>
 </div>
@@ -640,7 +641,7 @@ const ACH=[
 const ACH_RW=[20,40,80,150,300];
 
 /* ---------------- SAVE ---------------- */
-const KEY='meow-alibi-v2',GUEST_KEY='meow-alibi-v3',VERSION='5.2.0',SALT='yaong-v5-paw';
+const KEY='meow-alibi-v2',GUEST_KEY='meow-alibi-v3',VERSION='5.3.0',SALT='yaong-v5-paw';
 let KEY3=GUEST_KEY, KEY3B=KEY3+'-bak';
 function fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
 function unpackSave(raw){try{const o=JSON.parse(raw);if(!o||typeof o.d!=='string')return null;const data=JSON.parse(o.d);return fnv(o.d+SALT)===o.h?{data}:{data,tampered:true}}catch{return null}}
@@ -827,6 +828,7 @@ function freeSpot(minDock,others){
  return{x:rand(200,700),y:rand(380,520)};
 }
 function startStage(s,opt={}){
+ resetStick();applyPrefs();
  audioInit();if(modalOpen())document.querySelectorAll('.modal').forEach(m=>m.remove());
  const mode=opt.mode||'stage',c=mode==='stage'?stageCfg(s):modeCfg(s,opt),V=VEN[c.v],hp=ST.hp();
  G={c,V,s,t:0,score:0,coins:0,gems:0,hp,maxHp:hp,hits:0,heat:0,invul:1.2,charge:1,decoy:null,hist:[],
@@ -899,8 +901,21 @@ function addCombo(){G.combo++;G.comboT=2.6;G.maxCombo=Math.max(G.maxCombo,G.comb
 function addFever(n){if(G.feverT>0)return;G.fever=Math.min(100,G.fever+n*(1+Math.min(G.combo,20)*.03));if(G.fever>=100)startFever()}
 function startFever(){G.feverT=ST.fever();G.fever=100;G.fevers++;G.fevTier=Math.min(3,G.fevers);S.stats.fevers++;track('fever');banner(['','FEVER!!','SUPER FEVER!!','ULTRA FEVER!!!'][G.fevTier],'무적 · 코인 '+(G.fevTier+1)+'배 · 쓸어담아!',['','#ff8ad1','#ffcf4a','#7fd8ff'][G.fevTier]);flash('#ffd1ec',.55);shake(8);SFX.fever();vib([30,40,60]);emit(G.p.x,G.p.y,'#ffcf6b',40,140);
  if(G.tut&&G.tut<9){msg('피버! 빛에 닿아도 안전해요. 마구 쓸어담아요!',4)}}
+function canSwapShadow(){
+ return !!G?.decoy&&!G.decoy.swapped&&!(G.vault?.mode==='locked'&&G.vault.anchor>=0);
+}
+function shadowSwap(){
+ const shadow=G.decoy,p=G.p;
+ if(!clearPath(shadow.x,shadow.y)){msg('여기에는 착지할 수 없어요.',1);return}
+ const before={x:p.x,y:p.y};
+ p.x=shadow.x;p.y=shadow.y;p.vx=0;p.vy=0;
+ shadow.x=before.x;shadow.y=before.y;shadow.path=[before];shadow.swapped=true;
+ G.phaseSwaps=(G.phaseSwaps||0)+1;G.invul=Math.max(G.invul,.22);
+ emit(before.x,before.y,'#d4a5ff',18);emit(p.x,p.y,'#9ff3c9',18);
+ pop('그림자 교대!',p.x,p.y-50,'#d9bdff',17);SFX.decoy();vib(16);
+}
 function useDecoy(){
- if(state!=='play'||!G)return;if(G.mods.has('nodecoy')){pop('🚫 분신 봉인!',G.p.x,G.p.y-60,'#ff9a8a',16);return}if(G.charge<1)return;
+ if(state!=='play'||!G)return;if(G.mods.has('nodecoy')){pop('🚫 분신 봉인!',G.p.x,G.p.y-60,'#ff9a8a',16);return}if(canSwapShadow()){shadowSwap();return}if(G.charge<1)return;
  G.charge=0;G.decoys++;track('decoy');
  let path=G.hist.slice(-110).reverse().map(p=>({x:p.x,y:p.y}));if(!path.length)path=[{x:G.p.x,y:G.p.y}];
  G.decoy={path,x:G.p.x,y:G.p.y,t:0};G.heat=Math.max(0,G.heat-.3);
@@ -1503,10 +1518,10 @@ const DOCS={
  terms:['이용약관',`<b>제1조 (서비스)</b> 「야옹 분신 작전」은 스테이지 잠입 게임, 플레이 보상, 계정 기반 클라우드 저장 및 코드형 친선 대전을 제공합니다.<br><br><b>제2조 (게임 재화)</b> 코인·다이아·뽑기권은 게임 안에서만 사용하는 플레이 재화이며 현금으로 환전되지 않습니다. 현재 빌드에는 현금 결제와 유료 상품이 없습니다.<br><br><b>제3조 (계정과 데이터)</b> 로컬 진행 데이터는 이 기기의 브라우저 저장소에, 로그인한 계정의 클라우드 진행 데이터는 Firebase에 저장될 수 있습니다. 테스트 빌드 데이터는 출시 후보와 분리됩니다.<br><br><b>제4조 (공정 이용)</b> 데이터 변조, 비정상 재화 획득, 버그 악용, 타인의 계정 무단 사용을 금지합니다. 친선 대전 기록은 보상·공식 랭킹에 연결되지 않습니다.<br><br><b>제5조 (운영 정보)</b> MEOW CLONES 고객지원 · ${SUPPORT_EMAIL}`],
  privacy:['개인정보처리방침',`<b>시행일</b> 2026-12-05<br><br><b>1. 처리 항목과 목적</b> Firebase Authentication은 이메일 주소와 계정 식별자(UID)를 계정 생성·로그인·이메일 인증에 처리합니다. 게임은 닉네임과 진행 데이터(JSON 저장본)를 Cloud Firestore의 본인 계정 문서에 저장해 기기 간 진행도 동기화에 사용합니다. 친선 대전 중에는 Realtime Database에 방 코드, UID, 닉네임, 진행 거리·탭 수와 시각을 전송해 상대에게 실시간 표시합니다. 비밀번호는 게임 저장 데이터에 기록하지 않습니다.<br><br><b>2. 기기 저장 및 외부 서비스</b> 게임 진행·설정은 브라우저 저장소에도 저장됩니다. 웹 앱 설치를 위해 정적 파일을 기기에 캐시할 수 있습니다. 계정·클라우드 기능은 Google Firebase(Authentication, Cloud Firestore, Realtime Database)를 이용하며, 저장 위치는 Firebase 프로젝트의 데이터베이스 설정을 따릅니다. 이 빌드는 Google Analytics, 광고 SDK와 결제 SDK를 연결하지 않습니다.<br><br><b>3. 보관과 삭제</b> 브라우저 저장은 설정의 데이터 초기화 또는 브라우저 데이터 삭제로 지울 수 있습니다. Firebase 계정과 클라우드 저장은 계정 삭제 요청을 처리할 때까지 남을 수 있습니다. 현재 게임 안에 계정 삭제 기능이 없으므로 아래 문의처에 계정 이메일과 삭제 요청을 보내야 합니다. 대전방 기록은 방 종료·연결 종료 시 삭제되도록 구성했습니다.<br><br><b>4. 이용자 문의</b> MEOW CLONES 고객지원 · 계정·열람·삭제 문의 ${SUPPORT_EMAIL}`],
  refund:['결제 안내',`<b>현재 빌드</b> 현금 결제와 유료 상품은 제공하지 않습니다. 게임 내 재화는 플레이 보상으로 얻으며 현금으로 환전되지 않습니다.<br><br><b>향후 변경</b> 결제 기능을 추가할 경우 상품·가격·청약철회·미성년자 보호·확률 정보를 별도로 고지하고, 이 안내와 관련 정책을 실제 서비스 조건에 맞춰 갱신해야 합니다.`],
- news:['업데이트 소식',`<b>v5.2</b> 거울 금고 퍼즐, 친구 질주 황금 발걸음, 계정별 진행도 복원 및 오프라인 플레이<br><br><b>v5.1</b> 이메일 계정·클라우드 세이브, 1:1 실시간 질주, 반사신경 미니게임, 모바일 설치 지원, 무료 플레이 보상과 확률표 정비<br><br><b>v5.0</b> 감시 카메라·레이저 철책, 보스 탐지 파동, 스테이지 보너스 목표, 접근성 옵션<br><br><b>v4.0</b> 궁극기, 무한 러시, 오늘의 도전, 황금 쥐, 우편함`]
+ news:['업데이트 소식',`<b>v5.3</b> 이동 중 분신·대시·궁극기, 그림자 교대, 왼손 배치, 발자국 암호<br><br><b>v5.2</b> 거울 금고 퍼즐, 친구 질주 황금 발걸음, 계정별 진행도 복원 및 오프라인 플레이<br><br><b>v5.1</b> 이메일 계정·클라우드 세이브, 1:1 실시간 질주, 반사신경 미니게임, 모바일 설치 지원, 무료 플레이 보상과 확률표 정비<br><br><b>v5.0</b> 감시 카메라·레이저 철책, 보스 탐지 파동, 스테이지 보너스 목표, 접근성 옵션<br><br><b>v4.0</b> 궁극기, 무한 러시, 오늘의 도전, 황금 쥐, 우편함`]
 }; function openDoc(k){const d=DOCS[k];if(!d)return;modal(`<h2>${d[0]}</h2><div class="doc">${d[1]}</div>`)} document.addEventListener('click',e=>{const a=e.target.closest('[data-doc]');if(a){e.preventDefault();a.dataset.doc==='odds'?openOdds():openDoc(a.dataset.doc)}});
 /* ---------- accessibility / quality ---------- */
-function applyPrefs(){document.body.classList.toggle('calm',!!S.calm);document.body.classList.toggle('lowq',!!S.lowq)}
+function applyPrefs(){document.body.classList.toggle('skills-left',!!S.leftHand);document.body.classList.toggle('calm',!!S.calm);document.body.classList.toggle('lowq',!!S.lowq)}
 const PERF={acc:0,n:0,slow:0};
 function perfTick(dt){if(state!=='play'||S.lowq||S.lowqAuto===false)return;PERF.acc+=dt;PERF.n++;if(PERF.n>=60){const avg=PERF.acc/PERF.n;PERF.acc=0;PERF.n=0;PERF.slow=avg>.03?PERF.slow+1:0;if(PERF.slow>=4){S.lowq=true;persist();applyPrefs();fitCanvas();toast('⚙️ 부드러운 플레이를 위해 저사양 모드를 켰어요')}}}
 /* ---------- FTUE ---------- */
@@ -1559,7 +1574,7 @@ function objHud(){const el=$('pObj');if(!el)return;const o=G&&G.obj;el.hidden=!o
    UI / META
    ========================================================= */
 function showScreen(id){clearGuide();$('lobby').hidden=id!=='lobby';$('play').hidden=id!=='play'}
-function goLobby(){state='lobby';G=null;showScreen('lobby');renderLobby();checkPopups();setTimeout(lobbyGuide,900)}
+function goLobby(){resetStick();state='lobby';G=null;showScreen('lobby');renderLobby();checkPopups();setTimeout(lobbyGuide,900)}
 function modalOpen(){return !!document.querySelector('#mx-root.open')||$('modals').children.length>0||!!$('reveal')||!!$('intro')||!!$('dlg')||!!$('cine')||!!document.querySelector('.chcard')||!!document.querySelector('.showcase')}
 function modal(html,{cls='',closable=true,onClose}={}){
  clearGuide();const m=document.createElement('div');m.className='modal '+cls;
@@ -1930,6 +1945,7 @@ function openSettings(){
  const sw=(k,n)=>`<div class="tgl">${n}<button class="sw ${S[k]?'on':''}" data-k="${k}" aria-label="${n}"></button></div>`;
  const draw=()=>{m.querySelector('.mbox').innerHTML=`<button class="x" data-x>✕</button><h2>설정</h2>
   <h3 class="sh">사운드</h3>${sw('snd','🔊 효과음')}${sw('mus','🎵 배경음악')}${sw('vib','📳 진동')}
+  <h3 class="sh">조작</h3>${sw('leftHand','스킬 버튼을 왼쪽에 배치')}<p class="tip">화면을 누르고 끌어 이동하세요. 다른 손으로 분신을 누르고, 분신이 남아 있을 때 다시 누르면 위치를 바꿉니다.</p>
   <h3 class="sh">화면</h3>${sw('calm','🫧 번쩍임·흔들림 줄이기')}${sw('lowq','🔋 저사양 모드 (배터리 절약)')}
   <h3 class="sh">계정</h3><div class="tgl" style="gap:6px">🐱<input id="nkIn" maxlength="10" placeholder="닉네임 (최대 10자)" value="${esc(S.nick||'')}" class="inp"><button class="btn sm" id="nkGo">저장</button></div>
   <div class="tgl" style="gap:6px">🎟️<input id="cpIn" placeholder="쿠폰 코드 입력" class="inp" style="text-transform:uppercase"><button class="btn gold sm" id="cpGo">입력</button></div>
@@ -1973,7 +1989,16 @@ function hudTick(){
  const ub=$('ultBtn');ub.style.setProperty('--c',G.ult+'%');ub.classList.toggle('ready',G.ult>=100);
  $('feverFill').style.width=G.fever+'%';$('feverBox').classList.toggle('on',G.feverT>0);
  $('comboTag').textContent=G.combo>=2?'COMBO ×'+G.combo:'';
- const db=$('decoyBtn');db.style.setProperty('--c',(G.charge*100)+'%');db.classList.toggle('ready',G.charge>=1);
+ const swap=canSwapShadow(),db=$('decoyBtn'),sealed=G.mods.has('nodecoy');
+ const label=sealed?'봉인':swap?'교대':G.charge>=1?'분신':Math.ceil((1-G.charge)*ST.decoy())+'초';
+ if($('cloneLabel').textContent!==label){
+   $('cloneLabel').textContent=label;$('cloneIcon').textContent=swap?'🔁':'🐱';
+   db.setAttribute('aria-label',swap?'그림자 교대':sealed?'분신 봉인':'야옹 분신');
+ }
+ db.classList.toggle('swap-ready',swap);
+ $('dashBtn').style.setProperty('--c',Math.max(0,100-G.dashCd/.85*100)+'%');
+ $('dashBtn').classList.toggle('ready',G.dashCd<=0);
+ db.style.setProperty('--c',(G.charge*100)+'%');db.classList.toggle('ready',G.charge>=1);
 }
 /* =========================================================
    CANVAS FIT / LOOP / INPUT
@@ -2002,7 +2027,7 @@ function loop(t){
 }
 addEventListener('error',()=>persist(true));addEventListener('pagehide',()=>persist(true));
 function pauseGame(){
- if(state!=='play')return;state='pause';keys.clear();stick=null;$('joy').style.display='none';
+ if(state!=='play')return;state='pause';keys.clear();resetStick();
  const m=modal(`<span class="eyebrow">PAUSED</span><h2>숨 고르기</h2><p class="sub">STAGE ${G.s} · 은닉 ${G.bank}/${G.items.length}</p><div class="list"><button class="btn gold big" id="psGo">▶ 계속 잠입</button><button class="btn" id="psRe">↻ 처음부터</button><button class="btn" id="psUpg">⚡ 강화하고 다시 하기</button><button class="btn" id="psHome">🏠 로비로</button></div>`,{closable:false});
  m.querySelector('#psGo').onclick=()=>{closeModal(m);state='play';last=performance.now()};
  m.querySelector('#psRe').onclick=()=>{closeModal(m);startStage(G.s)};
@@ -2023,18 +2048,50 @@ addEventListener('keydown',e=>{
  }else if(state==='lobby'&&!modalOpen()&&(k==='enter'||e.code==='Space')){e.preventDefault();$('playBtn').click()}
 });
 addEventListener('keyup',e=>keys.delete(kmap(e.key)));
-const stageEl=$('play');
+const stageEl=$('stage');
+let previousTap=null;
+function resetStick(){
+ const id=stick?.id;
+ stick=null;previousTap=null;$('joy').style.display='none';
+ const stage=$('stage');
+ if(id!=null&&stage.hasPointerCapture(id))stage.releasePointerCapture(id);
+}
 stageEl.addEventListener('pointerdown',e=>{
- audioInit();if(state!=='play'||stick||e.target.closest('button'))return;
- {const now=performance.now();if(now-(window._lt||0)<300)tryDash();window._lt=now}
- e.preventDefault();try{stageEl.setPointerCapture(e.pointerId)}catch{}
- stick={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY};
- const j=$('joy'),r=stageEl.getBoundingClientRect();j.style.left=(e.clientX-r.left)+'px';j.style.top=(e.clientY-r.top)+'px';j.style.display='block';j.firstChild.style.transform='';
+ if(state!=='play'||stick||e.button!==0)return;
+ audioInit();e.preventDefault();
+ const now=performance.now(),r=stageEl.getBoundingClientRect();
+ stick={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,started:now,dragged:false};
+ stageEl.setPointerCapture(e.pointerId);
+ const joy=$('joy');joy.style.left=(e.clientX-r.left)+'px';joy.style.top=(e.clientY-r.top)+'px';
+ joy.style.display='block';joy.firstChild.style.transform='';
+ if(previousTap&&now-previousTap.time<290&&Math.hypot(e.clientX-previousTap.x,e.clientY-previousTap.y)<36)tryDash();
+ previousTap=null;
 });
-stageEl.addEventListener('pointermove',e=>{if(stick?.id!==e.pointerId)return;stick.x=e.clientX;stick.y=e.clientY;const dx=clamp(stick.x-stick.ox,-34,34),dy=clamp(stick.y-stick.oy,-34,34);$('joy').firstChild.style.transform=`translate(${dx}px,${dy}px)`});
-const endStick=e=>{if(stick?.id===e.pointerId){stick=null;$('joy').style.display='none'}};
-stageEl.addEventListener('pointerup',endStick);stageEl.addEventListener('pointercancel',endStick);
-addEventListener('blur',()=>{keys.clear();stick=null;if(state==='play')pauseGame()});
+stageEl.addEventListener('pointermove',e=>{
+ if(stick?.id!==e.pointerId)return;
+ stick.x=e.clientX;stick.y=e.clientY;
+ const dx=stick.x-stick.ox,dy=stick.y-stick.oy,length=Math.hypot(dx,dy),scale=Math.min(1,34/(length||1));
+ if(length>9)stick.dragged=true;
+ $('joy').firstChild.style.transform=`translate(${dx*scale}px,${dy*scale}px)`;
+});
+function endStick(e){
+ if(stick?.id!==e.pointerId)return;
+ const shortTap=e.type==='pointerup'&&!stick.dragged&&performance.now()-stick.started<220;
+ resetStick();
+ if(shortTap)previousTap={x:e.clientX,y:e.clientY,time:performance.now()};
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])stageEl.addEventListener(event,endStick);
+addEventListener('blur',()=>{keys.clear();resetStick();if(state==='play')pauseGame()});
+function bindSkill(id,action){
+ const button=$(id);
+ button.addEventListener('pointerdown',e=>{
+   if(e.button!==0||state!=='play')return;
+   e.preventDefault();e.stopPropagation();previousTap=null;audioInit();action();
+ });
+ button.addEventListener('click',e=>{
+   if(e.detail===0&&!e.pointerType)action();
+ });
+}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pauseGame()});
 document.addEventListener('pointerdown',()=>audioInit(),{once:false,passive:true});
 document.addEventListener('click',e=>{if(e.target.closest('.btn,.sb,nav.bottom button,.pill,.iconbtn,.nav'))SFX.click()},true);
@@ -2044,7 +2101,7 @@ $('coinPill').onclick=()=>openShop('coin');$('gemPill').onclick=()=>openShop('ge
 $('setBtn').onclick=openSettings;$('profBtn').onclick=openProfile;$('heroCat').onclick=openCollection;$('mailBtn').onclick=openMail;
 $('navCol').onclick=openCollection;$('navGacha').onclick=openGacha;$('navRw').onclick=openRewards;$('navShop').onclick=()=>openShop('rec');$('navHome').onclick=()=>{};$('evChip').onclick=openGacha;
 $('rushBtn').onclick=()=>{audioInit();startRush()};$('dailyBtn').onclick=openDaily;
-$('decoyBtn').onclick=e=>{e.stopPropagation();useDecoy()};$('ultBtn').onclick=e=>{e.stopPropagation();useUlt()};
+bindSkill('decoyBtn',useDecoy);bindSkill('ultBtn',useUlt);bindSkill('dashBtn',tryDash);
 $('pauseBtn').onclick=pauseGame;
 /* ---------- boot ---------- */
 let loaded=0;const lb=()=>{const el=$('lbarI');if(el)el.style.width=(loaded/pics.length*100)+'%'};
@@ -2412,6 +2469,10 @@ window.MeowGameBridge={
    let raw=localStorage.getItem(KEY3)||localStorage.getItem(KEY3B);
    if(!raw)raw=guest;
    if(!raw||!this.restoreSave(raw)){S=defaults();S.pass.prem=true;persist(true);refreshCur();if(state==='lobby')renderLobby()}
+ },
+ finishCipher(day){
+   if(S.cipherRewardDay===day)return false;
+   S.cipherRewardDay=day;grant({coins:250});return true;
  },
  getPuzzle(){return {...S.clonePuzzle}},
  setPuzzle(record){S.clonePuzzle={...record};persist(true)},

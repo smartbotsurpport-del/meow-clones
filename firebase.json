@@ -6,7 +6,8 @@
     "rules": "database.rules.json"
   },
   "hosting": {
-    "public": ".",
+    "public": "site",
+    "predeploy": ["node prepare-hosting.cjs"],
     "ignore": [
       "firebase.json",
       "firestore.rules",

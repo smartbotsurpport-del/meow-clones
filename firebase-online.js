@@ -1,7 +1,10 @@
 import { openPuzzle } from './clone-puzzle.js';
+import { openCipher } from './paw-cipher.js';
 const BUILD = document.body.dataset.build === 'pretest' ? 'pretest' : 'release';
 const PLAYERS = BUILD === 'pretest' ? 'players_pretest' : 'players';
 const ROOM_ROOT = BUILD === 'pretest' ? 'duels_pretest' : 'duels';
+const inviteMatch=location.hash.match(/^#room=([A-HJ-NP-Z2-9]{6})$/i);
+let pendingCode=inviteMatch?inviteMatch[1].toUpperCase():'';
 const firebaseConfig = {
   apiKey: 'AIzaSyB3MtULSsM06LGr3r_4CMg1TPJO4gUFdMI',
   authDomain: 'meowclones.firebaseapp.com',
@@ -93,7 +96,8 @@ function renderHub(){
     <div class="mx-status" id="mx-status">${verified?esc(cloudMessage||'진행도를 불러오는 중…'):'이메일 인증 후 온라인 기능이 열립니다.'}</div>`);
   if(!verified){$('mx-verify').onclick=resendVerification; $('mx-refresh').onclick=refreshVerification;}
   $('mx-name-save').onclick=saveNickname; $('mx-signout').onclick=async()=>{try{await flushCloud();await fb.signOut(auth)}catch(e){setStatus(errorText(e),'error')}}; $('mx-create').onclick=createRoom; $('mx-join').onclick=joinRoom; $('mxArcade').onclick=openArcade;
-  $('mx-room-code').addEventListener('input',e=>e.target.value=e.target.value.replace(/[^a-z0-9]/gi,'').toUpperCase());
+  $('mx-room-code').value=pendingCode;
+  $('mx-room-code').addEventListener('input',e=>{pendingCode=e.target.value=e.target.value.replace(/[^a-z0-9]/gi,'').toUpperCase()});
   if(BUILD==='pretest') $('mx-feedback').onclick=copyFeedback;
   bindFeedback();
 }
@@ -273,6 +277,18 @@ function renderRace(){
     <div class="mx-card"><b id="mx-race-state">상대를 기다리고 있어요…</b><div class="mx-lane"><div class="mx-lane-label"><span id="mx-me-name">나</span><span id="mx-me-value">0 m</span></div><div class="mx-track"><i id="mx-me-bar"></i></div></div><div class="mx-lane"><div class="mx-lane-label"><span id="mx-op-name">상대</span><span id="mx-op-value">0 m</span></div><div class="mx-track op"><i id="mx-op-bar"></i></div></div><div class="mx-status" id="mx-status">상대가 참가하면 3초 뒤 출발합니다.</div></div>
     <button class="mx-tap" id="mx-tap" disabled>🐾 상대를 기다리는 중</button><p class="mx-muted">45초 안에 100m를 달려요. 발바닥이 황금색일 때 맞춰 누르면 3m 더 도약합니다.</p><div class="mx-row"><button class="mx-btn" id="mx-leave">나가기</button></div>`);
   $('mx-tap').onclick=tapRace; $('mx-leave').onclick=()=>{leaveRoom();renderHub()};
+  if(activeRoom?.role==='host'){
+    const share=document.createElement('button');share.className='mx-btn mint';share.id='mx-share-room';share.textContent='초대 링크 공유';
+    $('mx-leave').before(share);
+    share.onclick=async()=>{
+      const link=new URL(BUILD==='pretest'?'pretest.html':'index.html',location.href);
+      link.hash='room='+code;
+      try{
+        if(navigator.share)await navigator.share({title:'MEOW CLONES 친구 질주',text:'대전 탭에서 참가하세요. 방 코드 '+code,url:link.href});
+        else{await navigator.clipboard.writeText(link.href);share.textContent='초대 링크 복사됨'}
+      }catch(e){if(e.name!=='AbortError')share.textContent='친구에게 코드 '+code+' 전달'}
+    };
+  }
   updateRaceView();
 }
 function updateRaceView(){
@@ -348,6 +364,11 @@ function openArcade(){
   const today=dayKey(),played=a.day===today&&a.plays>0;
   renderShell(`<button class="mx-btn clone-choice" id="mx-puzzle"><b>거울 금고</b><small>두 고양이로 푸는 무제한 퍼즐　›</small></button><span class="mx-eyebrow">PAW REFLEX · DAILY MINI GAME</span><h2>간식 반사신경</h2><p class="mx-sub">5라운드 동안 눈을 크게 뜨세요. 고양이 발자국이 쿠키로 바뀌는 순간 탭하면 됩니다.</p>
     <div class="mx-card"><div id="mx-arcade-status">${played?'오늘 기록을 완료했어요. 내일 새 기록에 도전하세요.':'오늘의 기회 1회'}</div><div class="mx-arena"><button class="mx-stim" id="mx-stim" aria-label="간식" ${played?'disabled':''}>🐾</button></div><div class="mx-muted" id="mx-arcade-result">최고 반응 기록 ${a.best?Math.round(a.best)+'ms':'아직 없음'} · 보상은 하루 한 번, 최대 600 코인</div><div class="mx-row"><button class="mx-btn gold" id="mx-arcade-start" ${played?'disabled':''}>${played?'오늘 완료':'도전 시작'}</button><button class="mx-btn" id="mx-hub-back">계정·대전으로</button></div></div><div class="mx-status" id="mx-status"></div>`);
+  const cipherButton=document.createElement('button');
+  cipherButton.id='mx-cipher';cipherButton.className='mx-btn clone-choice cipher-choice';
+  cipherButton.innerHTML='<b>발자국 암호</b><small>오늘의 경비실 다섯 문 탈출　›</small>';
+  $('mx-puzzle').after(cipherButton);
+  cipherButton.onclick=()=>{clearTimeout(arcadeTimer);arcadeView=false;openCipher({renderShell,bridge,back:openArcade})};
   $('mx-puzzle').onclick=()=>{clearTimeout(arcadeTimer);arcadeView=false;openPuzzle({renderShell,bridge,back:openArcade})};
   $('mx-hub-back').onclick=()=>{arcadeView=false;renderHub()};
   $('mx-arcade-start').onclick=()=>startArcade(a);
@@ -418,6 +439,10 @@ async function initializeFirebase(){
   }catch(e){fbError=errorText(e);if(hubOpen)renderHub();console.warn('Firebase initialization failed',e)}
 }
 window.MeowOpenOnline=openHub;
+if(inviteMatch&&$('navOnline')){
+  $('navOnline').innerHTML='<span>✉️</span>초대 대전';
+  $('navOnline').setAttribute('aria-label','친구가 초대한 대전에 참가');
+}
 $('navOnline')?.addEventListener('click',openHub);
 $('navFun')?.addEventListener('click',openArcade);
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&root?.classList.contains('open'))closeOverlay()});
