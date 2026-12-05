@@ -1,9 +1,14 @@
-// Set this to the deployed payment Worker's exact HTTPS origin after configuring its secrets.
-const paymentOrigin='';
+const paymentOrigin='https://meow-clones-pay.meowclones-studio.workers.dev';
 export async function supporterPanel({renderShell,user,login,pretest}){
   renderShell(`<h2>별빛 서포터 배지</h2><p class="mx-sub">계정당 한 번 구매하는 프로필 장식입니다. 로비 프로필에 황금 별이 표시됩니다.</p><b>₩1,000 · 단건 결제</b><div class="mx-card" id="pass-body" role="status"></div>`);
   const box=document.getElementById('pass-body');
   if(pretest||!paymentOrigin){box.textContent=pretest?'사전 테스트에서는 구매할 수 없어요.':'결제 서버 연결을 준비하고 있어요.';return}
+  try{
+    const ready=await fetch(paymentOrigin+'/ready',{cache:'no-store',signal:AbortSignal.timeout?.(8000)});
+    if(!box.isConnected)return;
+    if(ready.status===503){box.textContent='판매자 결제 설정을 마무리하고 있어요.';return}
+    if(!ready.ok||!(await ready.json()).ready)throw Error();
+  }catch{box.textContent='결제 서버 연결을 확인할 수 없어요. 잠시 후 상점을 다시 열어 주세요.';return}
   if(!user?.emailVerified){box.innerHTML='<button class="mx-btn" type="button">이메일 인증 계정 연결</button>';box.firstChild.onclick=login;return}
   async function api(path,data){
     const res=await fetch(paymentOrigin+path,{method:data?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+await user.getIdToken(),...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined});

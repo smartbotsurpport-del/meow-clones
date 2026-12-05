@@ -43,6 +43,8 @@ body.skills-left #play .pctl{flex-direction:row-reverse}
  #feverBox small span:first-child::after{content:" · 이동";font-weight:600}
 }
 @media (pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ #play .pctl:has(#feverBox){width:max-content;max-width:none;margin:0;left:auto;right:max(8px,env(safe-area-inset-right))}
+ body.skills-left #play .pctl:has(#feverBox){left:max(8px,env(safe-area-inset-left));right:auto}
  #play .pctl #feverBox{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(9px,env(safe-area-inset-bottom));width:clamp(110px,25vw,185px);background:#102520dd;border-radius:10px;padding:6px 10px}
  body.skills-left #play .pctl #feverBox{right:max(12px,env(safe-area-inset-right));left:auto}
 }

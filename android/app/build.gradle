@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'game.meowclones.pretest'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'game.meowclones.pretest'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '5.4.0-test'
+    }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-ads:25.5.0'
+}

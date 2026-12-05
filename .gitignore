@@ -9,3 +9,8 @@ payments/.dev.vars*
 payments/.env*
 payments/wrangler.local.jsonc
 payments/node_modules/
+android/.gradle/
+android/.idea/
+android/local.properties
+android/**/build/
+*.apk

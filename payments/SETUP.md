@@ -4,6 +4,8 @@
 
 ## Windows에서 연결
 
+현재 배포된 Worker 이름은 `meow-clones-pay`입니다. 이 Worker의 **Settings → Variables and Secrets**에 Secret 유형으로 `LINKKEY`(PayApp 연동 KEY), `LINKVAL`(연동 VALUE), `REQUESTKEY`(결제 KEY)를 추가하고 적용하면 일반판 상점이 준비 상태를 확인합니다. 이미 배포된 서버에서는 아래 설치 과정을 생략할 수 있습니다.
+
 1. Node.js 24 LTS와 npm이 있는 PC에서 전체 배포 ZIP을 풉니다. 이 저장소를 사용하는 경우에는 루트에서 바로 진행할 수 있습니다.
 2. `payments/setup-payments.cmd`를 실행합니다. Cloudflare 로그인 창이 열리면 서버를 소유할 계정으로 승인합니다. 처음 쓰는 계정은 Cloudflare의 Workers & Pages에서 무료 workers.dev 하위 도메인을 먼저 설정해야 할 수 있습니다.
 3. 터미널에 표시되는 비공개 입력란에 PayApp 판매자 관리 **설정 → 연동 정보**의 **연동 KEY**, **연동 VALUE**, **결제 KEY(requestkey)**를 차례로 입력합니다. 값은 Wrangler가 직접 Cloudflare Secrets에 저장합니다.

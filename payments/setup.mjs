@@ -43,6 +43,7 @@ async function setup(){
   const deploy=cf(['deploy'],true);
   const address=deploy.match(/https:\/\/meow-clones-pay\.[a-z0-9-]+\.workers\.dev\b/i)?.[0];
   if(!address)throw Error('Cloudflare 대시보드에서 workers.dev 하위 도메인을 설정한 후 다시 실행해 주세요.');
+  if(process.argv.includes('--prepare')){console.log('결제 서버 배포 완료 '+address);return}
   const existing=JSON.parse(cf(['secret','list'],true)).map(s=>s.name);
   for(const [name,label] of [['LINKKEY','연동 KEY'],['LINKVAL','연동 VALUE'],['REQUESTKEY','결제 KEY (requestkey)']]){
     if(existing.includes(name))continue;
