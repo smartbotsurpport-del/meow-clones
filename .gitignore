@@ -5,6 +5,7 @@ firebase-debug.log
 firestore-debug.log
 database-debug.log
 payments/.wrangler/
+/.wrangler/
 payments/.dev.vars*
 payments/.env*
 payments/wrangler.local.jsonc
