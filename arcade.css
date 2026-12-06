@@ -37,6 +37,25 @@ body.skills-left #play .pctl{flex-direction:row-reverse}
 }
 
 .star-supporter #profBtn::after{content:"★";color:#ffce54;font-size:19px;text-shadow:0 0 6px #aa7213}
+.boutique-frame #profBtn{border:2px solid #91ffe6;box-shadow:0 0 0 2px #8b5fd5,0 0 11px #58e4d766}
+.boutique-lounge #lobby #lbg:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 19% 16%,#57ffb45e,transparent 52%),linear-gradient(135deg,transparent 18%,#72e3c03b 31%,#996eff70 44%,transparent 61%);mix-blend-mode:screen}
+.bt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(105px,41%),1fr));gap:7px;margin:14px 0}
+.bt-tile,.bt-detail{--bt:#ffd67b;--bt2:#63462a}
+.bt-frame{--bt:#91ffec;--bt2:#453673}.bt-trail{--bt:#d8c1ff;--bt2:#493857}.bt-lounge{--bt:#78efc2;--bt2:#343a65}.bt-comet{--bt:#a5edff;--bt2:#354966}
+.bt-tile{display:grid;align-content:start;gap:4px;padding:9px;text-align:left;color:#eff7f1;background:linear-gradient(140deg,var(--bt2),#172628 80%);border:1px solid #677a74;border-radius:12px;cursor:pointer;touch-action:manipulation}
+.bt-tile[aria-pressed=true]{outline:2px solid var(--bt);outline-offset:-2px}.bt-tile i,.bt-detail i{font:700 28px/1.1 system-ui;color:var(--bt)}.bt-tile small,.bt-detail small{color:var(--bt);font-size:10px}.bt-tile b{font-size:13px}.bt-tile span{font-size:12px;color:#f3e2b9}
+.bt-detail{display:flex;gap:12px;align-items:center;border-left:3px solid var(--bt);padding:12px;background:linear-gradient(110deg,var(--bt2),#172528);border-radius:8px}.bt-detail h3,.bt-detail p{margin:3px 0}.bt-detail p{font-size:13px}
+.bt-detail{display:grid;grid-template-columns:auto 1fr}.bt-swatch{grid-column:1/-1;display:flex;align-items:center;background:#14242a;border-radius:8px;overflow:hidden;gap:8px;padding-right:7px}
+.bt-swatch button{font:inherit;font-size:12px;color:#e2eee6;border:1px solid #77918a;border-radius:7px;background:#243b3e;min-height:40px;padding:4px 8px;cursor:pointer}
+.bt-scene{position:relative;isolation:isolate;flex:1;min-height:62px;display:grid;place-items:center;background:linear-gradient(0deg,#203a42 22%,#334953 23%,#142531 26%,#14232b 80%);overflow:hidden}
+.bt-cat{display:grid;place-items:center;line-height:1;font-size:27px;padding:4px;border:2px solid transparent;border-radius:11px}
+.bt-mark,.bt-dust{display:none;position:absolute;left:calc(50% + 12px);top:7px;color:#ffd67b;font-size:16px}
+.bt-swatch[data-style=badge] .bt-mark{display:block}.bt-swatch[data-style=frame] .bt-cat{border-color:#91ffe6;box-shadow:0 0 0 2px #8b5fd5,0 0 12px #58e4d7}
+.bt-swatch[data-style=lounge] .bt-scene{background:linear-gradient(135deg,#172c42 9%,#357b72 34%,#55497d 52%,#182c35 76%)}
+.bt-swatch:is([data-style=trail],[data-style=comet]) .bt-dust{display:block;left:auto;right:55%;top:28px;white-space:nowrap;color:#d1b4ff}.bt-swatch[data-style=comet] .bt-dust{color:#9aefff;transform:skewX(-22deg);text-shadow:-10px 1px 4px #faca65}
+@media(prefers-reduced-motion:no-preference){.bt-swatch:is([data-style=trail],[data-style=comet]) .bt-cat{animation:bt-run 1.6s ease-in-out infinite}.bt-swatch[data-style=comet] .bt-cat{animation-duration:.85s}@keyframes bt-run{50%{transform:translate(9px,-2px)}}}
+#pass-body{display:grid;gap:8px}.signal-grid{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2px;max-width:350px;margin:10px auto;background:#13323a;border:3px solid #385863;border-radius:10px;overflow:hidden}
+.signal-wire{position:relative;aspect-ratio:1;min-width:0;border:0;color:#9fb4ba;background:#203740;cursor:pointer;touch-action:manipulation}.signal-wire b{display:block;font:700 clamp(23px,8vw,38px)/1 monospace}.signal-wire small{position:absolute;bottom:1px;left:3px;font-size:9px;color:#ffe2a3}.signal-wire.lit{background:#234c40;color:#a4ffbb}.signal-wire:focus-visible{outline:2px solid #fff5ac;outline-offset:-3px}.signal-wire:disabled{opacity:1}.signal-meta{display:flex;justify-content:space-between;color:#b8f7cf}.signal-choice{border-color:#85dcad}#sg-next[hidden]{display:none}
 #play #joy{position:fixed;z-index:8}
 #play .pctl #feverBox{pointer-events:auto;touch-action:none;user-select:none;-webkit-touch-callout:none;min-height:44px;display:flex;flex-direction:column;justify-content:center}
 @media (pointer:coarse){

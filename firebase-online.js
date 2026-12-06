@@ -1,4 +1,5 @@
-import {supporterPanel,restoreBadge} from './supporter.js';
+import {supporterPanel,restoreBoutique} from './supporter.js';
+import {openSignal} from './signal-grid.mjs';
 import { openPuzzle } from './clone-puzzle.js';
 import { openCipher } from './paw-cipher.js';
 const BUILD = document.body.dataset.build === 'pretest' ? 'pretest' : 'release';
@@ -96,7 +97,7 @@ function renderHub(){
     <div class="mx-row"><button class="mx-btn" id="mxArcade">🐾 오늘의 반사신경 놀이</button>${BUILD==='pretest'?'<button class="mx-btn" id="mx-feedback">테스트 정보 복사</button>':''}</div>
     <div class="mx-status" id="mx-status">${verified?esc(cloudMessage||'진행도를 불러오는 중…'):'이메일 인증 후 온라인 기능이 열립니다.'}</div>`);
   if(!verified){$('mx-verify').onclick=resendVerification; $('mx-refresh').onclick=refreshVerification;}
-  const passButton=document.createElement('button');passButton.className='mx-btn';passButton.textContent='★ 서포터 배지';$('mx-signout').after(passButton);passButton.onclick=openPassShop;
+  const passButton=document.createElement('button');passButton.className='mx-btn';passButton.textContent='고양이 부티크 · 보관함';$('mx-signout').after(passButton);passButton.onclick=openPassShop;
   $('mx-name-save').onclick=saveNickname; $('mx-signout').onclick=async()=>{try{await flushCloud();await fb.signOut(auth)}catch(e){setStatus(errorText(e),'error')}}; $('mx-create').onclick=createRoom; $('mx-join').onclick=joinRoom; $('mxArcade').onclick=openArcade;
   $('mx-room-code').value=pendingCode;
   $('mx-room-code').addEventListener('input',e=>{pendingCode=e.target.value=e.target.value.replace(/[^a-z0-9]/gi,'').toUpperCase()});
@@ -375,6 +376,9 @@ function openArcade(){
   drillButton.innerHTML='<b>옥상 훈련</b><small>이동부터 그림자 교대까지 · 5단계 기록 도전　›</small>';
   $('mx-puzzle').before(drillButton);
   drillButton.onclick=()=>{closeOverlay();bridge.startDrill()};
+  const signal=document.createElement('button');signal.className='mx-btn clone-choice signal-choice';signal.id='mx-signal';
+  signal.innerHTML='<b>옥상 신호국</b><small>전선을 돌려 오늘의 회선 3개 연결　›</small>';
+  drillButton.before(signal);signal.onclick=()=>{clearTimeout(arcadeTimer);arcadeView=false;openSignal({renderShell,bridge,back:openArcade})};
   cipherButton.onclick=()=>{clearTimeout(arcadeTimer);arcadeView=false;openCipher({renderShell,bridge,back:openArcade})};
   $('mx-puzzle').onclick=()=>{clearTimeout(arcadeTimer);arcadeView=false;openPuzzle({renderShell,bridge,back:openArcade})};
   $('mx-hub-back').onclick=()=>{arcadeView=false;renderHub()};
@@ -437,8 +441,9 @@ async function initializeFirebase(){
       bridge.setCloudSaveHandler(null);
       if(activeRoom)leaveRoom();
       bridge.selectProfile(user?.uid);
-      if(BUILD==='release')restoreBadge(user).then(paid=>{if(auth.currentUser?.uid===user?.uid)document.body.classList.toggle('star-supporter',!!paid)}).catch(()=>{});
+      if(BUILD==='release')restoreBoutique(user).catch(()=>{});
       currentUser=user; playerName=user?.displayName||'';
+      if(document.querySelector('#mx-root.open #pass-body'))openPassShop();
       if(BUILD==='release'&&location.hash==='#supporter'){
         history.replaceState(null,'',location.pathname+location.search);openPassShop();
       }
@@ -454,6 +459,13 @@ function openPassShop(){
   supporterPanel({renderShell,user:currentUser,login:openHub,pretest:BUILD==='pretest'});
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-supporter]'))openPassShop()});
+document.addEventListener('click',async e=>{
+  const btn=e.target.closest('[data-ad-supply]');if(!btn||btn.disabled)return;
+  btn.disabled=true;
+  const paid=await bridge.watchBonus('supply'),left=bridge.bonusLeft('supply');
+  btn.textContent=paid?(left?'150코인 지급 · 한 번 더 받기':'오늘의 보급 완료'):'광고 다시 시도';
+  btn.disabled=!left;
+});
 window.MeowOpenOnline=openHub;
 if(inviteMatch&&$('navOnline')){
   $('navOnline').innerHTML='<span>✉️</span>초대 대전';
